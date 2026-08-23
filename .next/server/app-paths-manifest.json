@@ -1,8 +1,0 @@
-{
-  "/_not-found/page": "app/_not-found/page.js",
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/(shop)/page": "app/(shop)/page.js",
-  "/(shop)/products/[id]/page": "app/(shop)/products/[id]/page.js",
-  "/(shop)/products/page": "app/(shop)/products/page.js",
-  "/admin/page": "app/admin/page.js"
-}
