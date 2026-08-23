@@ -19,12 +19,13 @@ import {
 
 interface Product {
   id: number;
-  title: string;
+  name: string;             // Corrected from title
   description?: string;
   price: number;
-  stock: number;
+  stock_quantity: number;    // Corrected from stock
   image_url?: string;
   category: string;
+  is_available?: boolean;
 }
 
 export default function AdminProductsPage() {
@@ -80,7 +81,7 @@ export default function AdminProductsPage() {
       });
 
       setProducts((prev) => prev.filter((p) => p.id !== deletingProduct.id));
-      setFeedbackMessage({ type: 'success', text: `"${deletingProduct.title}" was deleted.` });
+      setFeedbackMessage({ type: 'success', text: `"${deletingProduct.name}" was deleted.` });
       setDeletingProduct(null);
     } catch (err) {
       console.error('Failed to delete product:', err);
@@ -90,7 +91,7 @@ export default function AdminProductsPage() {
     }
   };
 
-  // Handle Edit Submit
+  // Handle Edit Submit (Using PATCH to match backend routes)
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
@@ -99,11 +100,14 @@ export default function AdminProductsPage() {
 
     try {
       const updated = await apiClient<Product>(`/products/${editingProduct.id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         body: {
-          ...editingProduct,
+          name: editingProduct.name,
+          description: editingProduct.description,
           price: Number(editingProduct.price),
-          stock: Number(editingProduct.stock),
+          stock_quantity: Number(editingProduct.stock_quantity),
+          category: editingProduct.category,
+          image_url: editingProduct.image_url,
         },
       });
 
@@ -121,11 +125,11 @@ export default function AdminProductsPage() {
   const categories = ['ALL', ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
 
   const filteredProducts = products.filter((p) => {
-    const title = (p?.title || '').toLowerCase();
+    const name = (p?.name || '').toLowerCase();
     const category = (p?.category || '').toLowerCase();
     const query = (searchQuery || '').toLowerCase();
 
-    const matchesSearch = title.includes(query) || category.includes(query);
+    const matchesSearch = name.includes(query) || category.includes(query);
     const matchesCategory = selectedCategory === 'ALL' || p?.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -175,7 +179,7 @@ export default function AdminProductsPage() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
           <input
             type="text"
-            placeholder="Search by title or category..."
+            placeholder="Search by name or category..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900 outline-none bg-white transition-all"
@@ -226,7 +230,7 @@ export default function AdminProductsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredProducts.map((product) => {
-                  const stockCount = product?.stock ?? 0;
+                  const stockCount = product?.stock_quantity ?? 0;
                   const isOutOfStock = stockCount <= 0;
                   const isLowStock = stockCount > 0 && stockCount <= 5;
 
@@ -238,9 +242,10 @@ export default function AdminProductsPage() {
                             {isValidUrl(product.image_url) ? (
                               <Image
                                 src={product.image_url!}
-                                alt={product.title || 'Product'}
+                                alt={product.name || 'Product'}
                                 fill
                                 className="object-cover"
+                                unoptimized
                               />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-slate-400">
@@ -249,7 +254,7 @@ export default function AdminProductsPage() {
                             )}
                           </div>
                           <div>
-                            <p className="font-bold text-slate-900">{product.title}</p>
+                            <p className="font-bold text-slate-900">{product.name}</p>
                             <p className="text-[10px] text-slate-400 font-mono">ID: #{product.id}</p>
                           </div>
                         </div>
@@ -332,14 +337,14 @@ export default function AdminProductsPage() {
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                  Title
+                  Product Name
                 </label>
                 <input
                   type="text"
                   required
-                  value={editingProduct.title || ''}
+                  value={editingProduct.name || ''}
                   onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, title: e.target.value })
+                    setEditingProduct({ ...editingProduct, name: e.target.value })
                   }
                   className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-slate-900"
                 />
@@ -364,15 +369,15 @@ export default function AdminProductsPage() {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                    Stock
+                    Stock Quantity
                   </label>
                   <input
                     type="number"
                     required
                     min="0"
-                    value={editingProduct.stock || 0}
+                    value={editingProduct.stock_quantity || 0}
                     onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, stock: parseInt(e.target.value, 10) || 0 })
+                      setEditingProduct({ ...editingProduct, stock_quantity: parseInt(e.target.value, 10) || 0 })
                     }
                     className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-slate-900"
                   />
@@ -456,7 +461,7 @@ export default function AdminProductsPage() {
             <div>
               <h3 className="text-base font-extrabold text-slate-900">Delete Product?</h3>
               <p className="text-xs text-slate-500 mt-1">
-                Are you sure you want to delete <span className="font-bold text-slate-800">&quot;{deletingProduct.title}&quot;</span>? This action cannot be undone.
+                Are you sure you want to delete <span className="font-bold text-slate-800">&quot;{deletingProduct.name}&quot;</span>? This action cannot be undone.
               </p>
             </div>
 

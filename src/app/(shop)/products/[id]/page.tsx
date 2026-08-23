@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api-client';
 import { useCart } from '@/context/CartContext';
 import { ShoppingBag, ArrowLeft, Loader2, Check, ShieldCheck, Truck } from 'lucide-react';
+import ShippingModal from '@/components/ShippingModal';
 
 interface Product {
   id: number;
@@ -37,6 +38,10 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState<number>(1);
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [addedSuccess, setAddedSuccess] = useState<boolean>(false);
+  const [isOrdering, setIsOrdering] = useState<boolean>(false);
+
+  // Shipping Modal State
+  const [isShippingModalOpen, setIsShippingModalOpen] = useState<boolean>(false);
 
   const fetchProductDetails = useCallback(async () => {
     if (!productId) return;
@@ -69,8 +74,7 @@ export default function ProductDetailPage() {
 
     try {
       const displayTitle = product.title || product.name || 'Untitled Product';
-      
-      // Let CartContext exclusively handle adding and opening the drawer
+
       await addItem({
         id: product.id,
         title: displayTitle,
@@ -90,9 +94,42 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleOrderNow = async () => {
-    await handleAddToCart();
-    router.push('/checkout');
+  const handleOrderNowClick = () => {
+    if (!product) return;
+    setIsShippingModalOpen(true);
+  };
+
+  const handleConfirmCheckout = async (shippingDetails: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    state: string;
+    city: string;
+    address: string;
+  }) => {
+    if (!product) return;
+    setIsOrdering(true);
+
+    try {
+      const data = await apiClient<{ payment_url?: string }>('/orders/checkout-direct', {
+        method: 'POST',
+        body: {
+          product_id: product.id,
+          quantity: quantity,
+          ...shippingDetails,
+        },
+      });
+
+      if (data.payment_url) {
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('Payment URL not received from server.');
+      }
+    } catch (err) {
+      console.error('Direct order failed:', err);
+      setIsOrdering(false);
+    }
   };
 
   if (loading) {
@@ -147,6 +184,7 @@ export default function ProductDetailPage() {
               fill
               priority
               className="object-cover"
+              unoptimized
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 space-y-2">
@@ -176,7 +214,7 @@ export default function ProductDetailPage() {
           <div className="border-t border-b border-slate-200 py-4 space-y-2">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Description</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              {product.description || 'No detailed description available for this luxury bedding item.'}
+              {product.description || 'No detailed description available for this item.'}
             </p>
           </div>
 
@@ -208,7 +246,7 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* SIDE-BY-SIDE ACTION BUTTONS */}
+          {/* Action Buttons */}
           <div className="grid grid-cols-2 gap-4 pt-4">
             <button
               onClick={handleAddToCart}
@@ -228,7 +266,7 @@ export default function ProductDetailPage() {
             </button>
 
             <button
-              onClick={handleOrderNow}
+              onClick={handleOrderNowClick}
               disabled={!inStock}
               className="w-full py-3.5 px-4 bg-slate-900 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl hover:bg-slate-800 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
             >
@@ -236,7 +274,7 @@ export default function ProductDetailPage() {
             </button>
           </div>
 
-          {/* Guarantee / Perks */}
+          {/* Perks */}
           <div className="grid grid-cols-2 gap-4 pt-6 border-t border-slate-200">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
@@ -260,6 +298,15 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* EXTERNAL SHIPPING MODAL COMPONENT */}
+      <ShippingModal
+        isOpen={isShippingModalOpen}
+        onClose={() => setIsShippingModalOpen(false)}
+        onSubmit={handleConfirmCheckout}
+        loading={isOrdering}
+        totalAmount={product.price * quantity}
+      />
     </div>
   );
 }

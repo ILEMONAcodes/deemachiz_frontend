@@ -205,6 +205,7 @@ function ProductsCatalogContent() {
                       alt={displayTitle}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      unoptimized
                     />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 space-y-2">

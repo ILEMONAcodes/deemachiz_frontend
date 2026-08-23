@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CldUploadWidget } from 'next-cloudinary';
 import Image from 'next/image';
-import { X, Upload, Loader2, Sparkles, Layers } from 'lucide-react';
+import { X, Upload, Loader2, Layers } from 'lucide-react';
 
 export default function AddProductModal() {
   const router = useRouter();
@@ -20,7 +20,6 @@ export default function AddProductModal() {
     category: 'Duvets',
   });
 
-  // Exact categories matching your store filter tabs
   const categories = [
     'Duvets',
     'Bedsheets',
@@ -48,8 +47,6 @@ export default function AddProductModal() {
       const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
       const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       
-      console.log('Using Token for Request:', token ? `${token.substring(0, 10)}...` : 'NONE FOUND');
-
       const payload = {
         name: formData.title,
         description: formData.description,
@@ -89,14 +86,9 @@ export default function AddProductModal() {
         
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 bg-slate-50/50">
-          <div className="flex items-center space-x-2">
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
-            
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">Add New Store Product</h2>
-              <p className="text-xs text-slate-500">Publish a new item directly to your store catalog.</p>
-            </div>
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Add New Store Product</h2>
+            <p className="text-xs text-slate-500">Publish a new item directly to your store catalog.</p>
           </div>
           <button
             type="button"
@@ -118,7 +110,7 @@ export default function AddProductModal() {
             
             {imageUrl ? (
               <div className="relative w-36 h-36 rounded-2xl overflow-hidden border-2 border-slate-200 shadow-sm group">
-                <Image src={imageUrl} alt="Uploaded product preview" fill className="object-cover" />
+                <Image src={imageUrl} alt="Uploaded product preview" fill className="object-cover" unoptimized />
                 <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <button
                     type="button"
@@ -132,35 +124,29 @@ export default function AddProductModal() {
             ) : (
               <CldUploadWidget
                 uploadPreset="deemachiz"
-                onUploadAdded={() => setUploadingImage(true)}
                 onSuccess={handleUploadSuccess}
               >
-                {({ open }: { open?: () => void }) => (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUploadingImage(true);
-                      open?.();
-                    }}
-                    disabled={uploadingImage}
-                    className="w-full border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-2xl p-6 flex flex-col items-center justify-center bg-slate-50/50 hover:bg-slate-50 transition-all text-slate-600 group"
-                  >
-                    {uploadingImage ? (
-                      <div className="flex flex-col items-center space-y-2">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                        <span className="text-xs font-medium text-slate-500">Opening uploader & processing...</span>
+                {({ open }) => {
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof open === 'function') {
+                          open();
+                        } else {
+                          console.error('Cloudinary uploader widget is not ready yet.');
+                        }
+                      }}
+                      className="w-full border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-2xl p-6 flex flex-col items-center justify-center bg-slate-50/50 hover:bg-slate-50 transition-all text-slate-600 group"
+                    >
+                      <div className="p-3 bg-white shadow-sm rounded-xl text-slate-700 group-hover:scale-105 transition-transform mb-2">
+                        <Upload className="w-5 h-5" />
                       </div>
-                    ) : (
-                      <>
-                        <div className="p-3 bg-white shadow-sm rounded-xl text-slate-700 group-hover:scale-105 transition-transform mb-2">
-                          <Upload className="w-5 h-5" />
-                        </div>
-                        <span className="text-sm font-semibold text-slate-800">Click to upload image</span>
-                        <span className="text-xs text-slate-400 mt-0.5">PNG, JPG, WebP up to 10MB</span>
-                      </>
-                    )}
-                  </button>
-                )}
+                      <span className="text-sm font-semibold text-slate-800">Click to upload image</span>
+                      <span className="text-xs text-slate-400 mt-0.5">PNG, JPG, WebP up to 10MB</span>
+                    </button>
+                  );
+                }}
               </CldUploadWidget>
             )}
           </div>

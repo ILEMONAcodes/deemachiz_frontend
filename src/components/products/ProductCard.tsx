@@ -3,11 +3,12 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ShoppingBag, Check } from 'lucide-react';
+import { ShoppingBag, Check, Zap } from 'lucide-react';
 import { Product } from '@/types/api';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
+import { handleBuyNow } from '@/lib/order';
 
 interface ProductCardProps {
   product: Product;
@@ -21,6 +22,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [isBuyingNow, setIsBuyingNow] = useState(false);
 
   // Safely resolve image URL from various string or object formats
   const getImageSource = (): string | null => {
@@ -34,7 +36,6 @@ export default function ProductCard({ product }: ProductCardProps) {
       extractedUrl = raw.url;
     }
 
-    // Validate that it's a valid relative path or absolute HTTP(S) URL
     if (
       extractedUrl &&
       (extractedUrl.startsWith('http://') ||
@@ -77,7 +78,25 @@ export default function ProductCard({ product }: ProductCardProps) {
     }
   };
 
-  const isOutOfStock = product.stock <= 0;
+  const handleBuyNowClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (!isAuthenticated) {
+      router.push('/login');
+      return;
+    }
+
+    setIsBuyingNow(true);
+    try {
+      await handleBuyNow(product.id, 1);
+    } catch (err) {
+      setIsBuyingNow(false);
+    }
+  };
+
+  // Adjust property depending on your model field name (stock or stock_quantity)
+  const stockLevel = (product as any).stock_quantity ?? product.stock ?? 0;
+  const isOutOfStock = stockLevel <= 0;
 
   return (
     <div className="group relative bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
@@ -122,37 +141,54 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
       </div>
 
-      {/* Footer / Price & Action */}
-      <div className="p-4 pt-0 flex items-center justify-between border-t border-gray-50 mt-2">
-        <div className="pt-2">
+      {/* Footer / Price & Actions */}
+      <div className="p-4 pt-0 flex flex-col gap-3 border-t border-gray-50 mt-2">
+        <div className="pt-2 flex items-center justify-between">
           <p className="text-lg font-black text-brand-900">
             {formatCurrency(product.price)}
           </p>
         </div>
 
-        <button
-          onClick={handleAddToCart}
-          disabled={isAdding || isOutOfStock}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-            justAdded
-              ? 'bg-green-600 text-white'
-              : isOutOfStock
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              : 'bg-brand-50 text-brand-700 hover:bg-brand-600 hover:text-white'
-          }`}
-        >
-          {justAdded ? (
-            <>
-              <Check className="w-4 h-4" />
-              Added
-            </>
-          ) : (
-            <>
-              <ShoppingBag className="w-4 h-4" />
-              {isAdding ? 'Adding...' : 'Add'}
-            </>
-          )}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          {/* Buy Now Button */}
+          <button
+            onClick={handleBuyNowClick}
+            disabled={isBuyingNow || isOutOfStock}
+            className={`flex items-center justify-center gap-1 px-2 py-2 rounded-lg text-xs font-semibold transition-all ${
+              isOutOfStock
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm'
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            {isBuyingNow ? 'Processing...' : 'Buy Now'}
+          </button>
+
+          {/* Add to Cart Button */}
+          <button
+            onClick={handleAddToCart}
+            disabled={isAdding || isOutOfStock}
+            className={`flex items-center justify-center gap-1 px-2 py-2 rounded-lg text-xs font-medium transition-all ${
+              justAdded
+                ? 'bg-green-600 text-white'
+                : isOutOfStock
+                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
+            }`}
+          >
+            {justAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Added
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                {isAdding ? '...' : 'Add to Cart'}
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );
