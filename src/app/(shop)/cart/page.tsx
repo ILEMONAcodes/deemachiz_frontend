@@ -19,8 +19,8 @@ import {
 
 export default function CartPage() {
   const router = useRouter();
-  const { cart, isLoading, updateQuantity, removeItem } = useCart();
-  const { authenticated } = useAuth();
+  const { cart, isLoading, setItemQuantity, removeItem } = useCart();
+  const { user } = useAuth();
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-NG', {
@@ -30,7 +30,7 @@ export default function CartPage() {
     }).format(amount);
   };
 
-  if (!authenticated) {
+  if (!user) {
     return (
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center text-center">
         <ShoppingBag className="w-16 h-16 text-gray-300 mb-4" />
@@ -57,8 +57,15 @@ export default function CartPage() {
     );
   }
 
-  const items = cart?.items || [];
+  const items = cart || [];
   const isEmpty = items.length === 0;
+
+  // Calculate subtotal safely with explicit types
+  const subtotal = items.reduce((sum: number, item: any) => {
+    const price = item.product?.price || item.price || 0;
+    const qty = item.quantity || 0;
+    return sum + (price * qty);
+  }, 0);
 
   return (
     <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -104,82 +111,90 @@ export default function CartPage() {
           
           {/* Item List */}
           <div className="lg:col-span-8 space-y-4">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl shadow-sm gap-4"
-              >
-                {/* Thumbnail & Title */}
-                <div className="flex items-center gap-4 w-full sm:w-auto">
-                  <div className="relative w-20 h-20 bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
-                    {item.product.image_url ? (
-                      <Image
-                        src={item.product.image_url}
-                        alt={item.product.title}
-                        fill
-                        sizes="80px"
-                        className="object-cover object-center"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 bg-gray-100">
-                        No image
-                      </div>
-                    )}
+            {items.map((item: any) => {
+              const product = item.product || item;
+              const imageUrl = product.image_url || item.image_url;
+              const title = product.title || item.title || item.name;
+              const price = product.price || item.price || 0;
+              const stock = product.stock || 99;
+
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl shadow-sm gap-4"
+                >
+                  {/* Thumbnail & Title */}
+                  <div className="flex items-center gap-4 w-full sm:w-auto">
+                    <div className="relative w-20 h-20 bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
+                      {imageUrl ? (
+                        <Image
+                          src={imageUrl}
+                          alt={title}
+                          fill
+                          sizes="80px"
+                          className="object-cover object-center"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 bg-gray-100">
+                          No image
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        href={`/products/${product.id || item.product_id}`}
+                        className="text-base font-bold text-gray-900 hover:text-brand-600 transition-colors truncate block"
+                      >
+                        {title}
+                      </Link>
+                      <p className="text-xs text-brand-600 font-semibold mt-0.5">
+                        {formatCurrency(price)} each
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="flex-1 min-w-0">
-                    <Link
-                      href={`/products/${item.product.id}`}
-                      className="text-base font-bold text-gray-900 hover:text-brand-600 transition-colors truncate block"
+                  {/* Quantity & Actions */}
+                  <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
+                    <div className="inline-flex items-center border border-gray-200 rounded-xl bg-gray-50 p-1">
+                      <button
+                        onClick={() => setItemQuantity(item.id, item.quantity - 1)}
+                        disabled={item.quantity <= 1}
+                        className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-3 text-xs font-bold text-gray-900 min-w-[2rem] text-center">
+                        {item.quantity}
+                      </span>
+                      <button
+                        onClick={() => setItemQuantity(item.id, item.quantity + 1)}
+                        disabled={item.quantity >= stock}
+                        className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="text-sm font-black text-gray-900">
+                        {formatCurrency(price * item.quantity)}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => removeItem(item.id)}
+                      className="p-2 text-gray-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
+                      title="Remove item"
                     >
-                      {item.product.title}
-                    </Link>
-                    <p className="text-xs text-brand-600 font-semibold mt-0.5">
-                      {formatCurrency(item.product.price)} each
-                    </p>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-
-                {/* Quantity & Actions */}
-                <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
-                  <div className="inline-flex items-center border border-gray-200 rounded-xl bg-gray-50 p-1">
-                    <button
-                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                      disabled={item.quantity <= 1}
-                      className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      aria-label="Decrease quantity"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="px-3 text-xs font-bold text-gray-900 min-w-[2rem] text-center">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                      disabled={item.quantity >= item.product.stock}
-                      className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="text-right">
-                    <p className="text-sm font-black text-gray-900">
-                      {formatCurrency(item.product.price * item.quantity)}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="p-2 text-gray-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
-                    title="Remove item"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Order Summary Sidebar */}
@@ -190,7 +205,7 @@ export default function CartPage() {
               <div className="flex justify-between">
                 <span>Subtotal</span>
                 <span className="font-semibold text-gray-900">
-                  {formatCurrency(cart?.total_price || 0)}
+                  {formatCurrency(subtotal)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -204,7 +219,7 @@ export default function CartPage() {
             <div className="flex justify-between text-base font-black text-gray-900">
               <span>Total</span>
               <span className="text-brand-900">
-                {formatCurrency(cart?.total_price || 0)}
+                {formatCurrency(subtotal)}
               </span>
             </div>
 
