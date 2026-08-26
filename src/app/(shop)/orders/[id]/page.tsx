@@ -51,7 +51,7 @@ export default function OrderConfirmationPage() {
   const orderId = params?.id as string;
   const reference = searchParams.get('reference') || searchParams.get('trxref');
 
-  const { isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
@@ -101,12 +101,12 @@ export default function OrderConfirmationPage() {
   }, [orderId, reference, verifyPayment]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (user) {
       fetchOrderDetails();
     }
-  }, [isAuthenticated, fetchOrderDetails]);
+  }, [user, fetchOrderDetails]);
 
-  if (!isAuthenticated) {
+  if (!user) {
     return (
       <div className="min-h-screen bg-white text-gray-900 flex flex-col">
         <Navbar />
