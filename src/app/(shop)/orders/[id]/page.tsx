@@ -51,7 +51,7 @@ export default function OrderConfirmationPage() {
   const orderId = params?.id as string;
   const reference = searchParams.get('reference') || searchParams.get('trxref');
 
-  const { user } = useAuth() as { user: any };
+  const { user } = useAuth();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
