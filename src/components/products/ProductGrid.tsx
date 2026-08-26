@@ -11,7 +11,7 @@ export default function ProductGrid() {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+        const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://deemachiz-backend.onrender.com';
         const res = await fetch(`${baseUrl}/products`);
         if (!res.ok) throw new Error('Failed to fetch products');
         

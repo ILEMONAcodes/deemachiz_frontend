@@ -44,7 +44,7 @@ export default function AddProductModal() {
     setLoading(true);
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://deemachiz-backend.onrender.com';
       const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       
       const payload = {

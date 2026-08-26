@@ -32,7 +32,7 @@ export default function LoginPage() {
       formData.append('password', password);
 
       // 2. Authenticate against FastAPI backend
-      const res = await fetch('http://localhost:8000/auth/login', {
+      const res = await fetch('https://deemachiz-backend.onrender.com/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -49,7 +49,7 @@ export default function LoginPage() {
       const token = data.access_token;
 
       // 3. Fetch authenticated user profile details from /auth/me
-      const userRes = await fetch('http://localhost:8000/auth/me', {
+      const userRes = await fetch('https://deemachiz-backend.onrender.com/auth/me', {
         headers: {
           Authorization: `Bearer ${token}`,
         },
