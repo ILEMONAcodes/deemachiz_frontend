@@ -1,22 +1,35 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { Baloo_2, Nunito } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import CartDrawer from '@/components/cart/CartDrawer';
 import '@/app/globals.css';
 
+const display = Baloo_2({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-display',
+});
+const body = Nunito({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800', '900'],
+  variable: '--font-body',
+});
+
 export const metadata: Metadata = {
-  title: 'Deemachiz Store',
-  description: 'E-commerce platform',
+  title: 'Deemachiz Beddings — Midnight Sleep Club',
+  description: 'Bedding you can play with. Pillows, duvets and sheets from the Midnight Sleep Club.',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: '#100a17',
+  viewportFit: 'cover',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="bg-slate-50 text-slate-900 antialiased">
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body className="bg-ink-950 font-body text-cream antialiased">
         <AuthProvider>
           <CartProvider>
             {children}

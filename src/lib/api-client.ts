@@ -1,6 +1,8 @@
 import { ApiError } from '@/types/api';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://deemachiz-backend.onrender.com';
+import { API_BASE_URL } from '@/lib/catalog';
+
+export { API_BASE_URL };
 
 export class CustomApiError extends Error {
   status: number;
