@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import Navbar from '@/components/layout/Navbar';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import { 
@@ -109,7 +108,6 @@ export default function OrderConfirmationPage() {
   if (!user) {
     return (
       <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-        <Navbar />
         <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center text-center">
           <ShoppingBag className="w-16 h-16 text-gray-300 mb-4" />
           <h2 className="text-2xl font-bold text-gray-900">Sign In to View Order</h2>
@@ -130,7 +128,6 @@ export default function OrderConfirmationPage() {
   if (isLoading || isVerifying) {
     return (
       <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-        <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center py-20 text-brand-600">
           <Loader2 className="w-10 h-10 animate-spin mb-3" />
           <p className="text-sm font-medium text-gray-500">
@@ -144,7 +141,6 @@ export default function OrderConfirmationPage() {
   if (errorMessage || !order) {
     return (
       <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-        <Navbar />
         <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center text-center">
           <XCircle className="w-16 h-16 text-red-400 mb-4" />
           <h2 className="text-2xl font-bold text-gray-900">Order Not Found</h2>
@@ -168,7 +164,6 @@ export default function OrderConfirmationPage() {
 
   return (
     <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-      <Navbar />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header Status Banner */}

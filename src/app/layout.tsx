@@ -1,39 +1,42 @@
 import type { Metadata, Viewport } from 'next';
-import { Baloo_2, Nunito } from 'next/font/google';
+import { Anton, Inter } from 'next/font/google';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
+import { BagProvider } from '@/context/BagContext';
 import CartDrawer from '@/components/cart/CartDrawer';
 import '@/app/globals.css';
 
-const display = Baloo_2({
+// Anton: condensed poster display (hero word, sticker). Inter: UI sans.
+const display = Anton({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: '400',
   variable: '--font-display',
 });
-const body = Nunito({
+const body = Inter({
   subsets: ['latin'],
-  weight: ['400', '600', '700', '800', '900'],
   variable: '--font-body',
 });
 
 export const metadata: Metadata = {
-  title: 'Deemachiz Beddings — Midnight Sleep Club',
-  description: 'Bedding you can play with. Pillows, duvets and sheets from the Midnight Sleep Club.',
+  title: 'Deemachiz Beddings',
+  description: 'Pillows, duvets, sheets and toppers from Deemachiz Beddings.',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#100a17',
+  themeColor: '#F8FDF9',
   viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body className="bg-ink-950 font-body text-cream antialiased">
+      <body className="bg-page font-sans text-ink antialiased">
         <AuthProvider>
           <CartProvider>
-            {children}
-            <CartDrawer />
+            <BagProvider>
+              {children}
+              <CartDrawer />
+            </BagProvider>
           </CartProvider>
         </AuthProvider>
       </body>

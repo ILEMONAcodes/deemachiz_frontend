@@ -43,8 +43,8 @@ interface CartContextType {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (productOrId: any, quantity?: number) => Promise<void>;
-  addToCart: (productOrId: any, quantity?: number) => Promise<void>;
+  addItem: (productOrId: any, quantity?: number, opts?: { openDrawer?: boolean }) => Promise<void>;
+  addToCart: (productOrId: any, quantity?: number, opts?: { openDrawer?: boolean }) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
   setItemQuantity: (productId: number, newQuantity: number) => Promise<void>;
   clearCart: () => void;
@@ -110,7 +110,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     refreshCart();
   }, [refreshCart]);
 
-  const addItem = async (productOrData: any, quantity: number = 1): Promise<void> => {
+  const addItem = async (
+    productOrData: any,
+    quantity: number = 1,
+    opts?: { openDrawer?: boolean },
+  ): Promise<void> => {
     if (!isAuthenticated) {
       router.push('/login');
       return;
@@ -139,7 +143,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       });
       setCart(flattenCart(data));
       setSubtotal(data.total_price);
-      setIsOpen(true);
+      // Quick-add (+ buttons / PDP) flies to the bag instead of opening
+      // the drawer over the landing; legacy callers keep the drawer.
+      if (opts?.openDrawer !== false) setIsOpen(true);
     } catch (err) {
       console.error('Failed to add item to cart:', err);
       throw err;

@@ -1,14 +1,25 @@
 'use client';
 
+// Cart drawer: two-step cart -> shipping -> Paystack redirect (existing
+// plumbing, unchanged). Concept/sample items from the local bag are listed
+// separately and never charged; checkout only runs on the server cart.
+
 import React, { useState, useEffect } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { useBag } from '@/context/BagContext';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api-client';
-import { Trash2, ArrowRight, Loader2 } from 'lucide-react';
+import { formatNGN } from '@/lib/catalog';
+import { ArrowLeft, ArrowRight, Loader2, Trash2, X } from 'lucide-react';
+
+const inputClass =
+  'w-full rounded-2xl bg-pale px-4 py-3 text-[15px] text-ink outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-ink/70';
+const labelClass = 'mb-1.5 block text-sm font-medium text-neutral-600';
 
 export default function CartDrawer() {
   const { isOpen, closeCart, cart, itemCount, subtotal, removeItem, clearCart, setItemQuantity } = useCart();
+  const { conceptItems, conceptCount, removeConcept } = useBag();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -114,225 +125,208 @@ export default function CartDrawer() {
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={closeCart} />
+  const totalCount = itemCount + conceptCount;
 
-      {/* Drawer Panel */}
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
-          
-          {/* Header Navigation */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-200 bg-slate-50">
-            <div className="text-xs font-bold text-slate-500 space-x-1.5">
-              <button 
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Shopping bag">
+      <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={closeCart} />
+
+      <div className="absolute inset-y-0 right-0 flex max-w-full pl-10">
+        <div className="flex w-screen max-w-md flex-col bg-page shadow-2xl">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 pb-2 pt-6">
+            <div className="flex items-baseline gap-2 text-[15px]">
+              <button
                 onClick={() => setStep('cart')}
-                className={`hover:text-slate-900 transition-colors ${step === 'cart' ? 'text-slate-900 underline font-black' : ''}`}
+                className={step === 'cart' ? 'font-bold text-ink' : 'font-medium text-neutral-500'}
               >
-                Cart ({itemCount})
+                Bag ({totalCount})
               </button>
               {step === 'checkout' && (
                 <>
-                  <span>&gt;</span>
-                  <span className="text-slate-900 underline font-black">Checkout</span>
+                  <span className="text-neutral-400">›</span>
+                  <span className="font-bold text-ink">Checkout</span>
                 </>
               )}
             </div>
-            <button onClick={closeCart} className="text-slate-400 hover:text-slate-600 font-bold text-lg">
-              ✕
+            <button
+              onClick={closeCart}
+              aria-label="Close bag"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-pale text-ink transition-transform active:scale-95"
+            >
+              <X size={19} aria-hidden />
             </button>
           </div>
 
-          {/* Drawer Body */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            
+          <div className="flex-1 overflow-y-auto px-6 pb-8 pt-3">
             {errorMessage && (
-              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
+              <div role="alert" className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700">
                 {errorMessage}
               </div>
             )}
 
-            {/* STEP 1: CART ITEMS VIEW */}
             {step === 'cart' && (
-              <div className="space-y-4 flex flex-col h-full justify-between">
-                <div className="space-y-4">
-                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Review Your Cart</h2>
-                  {cart.length === 0 ? (
-                    <p className="text-xs text-slate-500 text-center py-16">Your cart is empty.</p>
-                  ) : (
-                    cart.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div className="space-y-1">
-                          <h4 className="text-xs font-bold text-slate-900">{item.title || item.name}</h4>
-                          <p className="text-xs font-medium text-amber-600">₦{item.price.toLocaleString()}</p>
-                          
-                          {/* Quantity Adjuster */}
-                          <div className="flex items-center border border-slate-200 rounded-lg w-24 overflow-hidden mt-2">
+              <div className="flex h-full flex-col justify-between gap-6">
+                <div>
+                  {cart.length === 0 && conceptItems.length === 0 && (
+                    <p className="py-16 text-center text-neutral-500">
+                      Your bag is empty. Tap a + to add something soft.
+                    </p>
+                  )}
+
+                  {/* Concept/sample items — local only, never charged */}
+                  {conceptItems.length > 0 && (
+                    <div className="mb-6">
+                      <p className="mb-3 inline-block rounded-full bg-pale px-3 py-1 text-xs font-semibold text-neutral-600">
+                        Concept catalogue — sample items, nothing charged
+                      </p>
+                      <div className="space-y-4">
+                        {conceptItems.map(({ product, quantity }) => (
+                          <div key={product.id} className="flex items-center gap-3.5">
+                            <span
+                              className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl"
+                              style={{ backgroundColor: product.ground }}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={product.imageUrl} alt="" className="max-h-[82%] w-[82%] object-contain" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="truncate text-[15px] font-semibold text-ink">{product.name}</h4>
+                              <p className="text-sm tabular-nums text-neutral-500">
+                                {formatNGN(product.price)} · sample · ×{quantity}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => removeConcept(product.id)}
+                              aria-label={`Remove ${product.name} from bag`}
+                              className="p-2 text-neutral-400 transition-colors hover:text-brand-500"
+                            >
+                              <Trash2 size={18} aria-hidden />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Server cart items */}
+                  <div className="space-y-4">
+                    {cart.map((item) => (
+                      <div key={item.id} className="flex items-center gap-3.5">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="truncate text-[15px] font-semibold text-ink">{item.title || item.name}</h4>
+                          <p className="text-sm tabular-nums text-neutral-500">{formatNGN(item.price)}</p>
+                          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-pale p-0.5">
                             <button
                               onClick={() => setItemQuantity(item.id, item.quantity - 1)}
-                              className="px-2 py-1 text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                              aria-label="Decrease quantity"
+                              className="flex h-8 w-8 items-center justify-center rounded-full font-bold text-ink active:scale-95"
                             >
-                              -
+                              −
                             </button>
-                            <span className="flex-1 text-center text-xs font-bold text-slate-900">{item.quantity}</span>
+                            <span className="min-w-6 text-center text-sm font-bold tabular-nums">{item.quantity}</span>
                             <button
                               onClick={() => setItemQuantity(item.id, item.quantity + 1)}
-                              className="px-2 py-1 text-slate-600 hover:bg-slate-100 text-xs font-bold"
+                              aria-label="Increase quantity"
+                              className="flex h-8 w-8 items-center justify-center rounded-full font-bold text-ink active:scale-95"
                             >
                               +
                             </button>
                           </div>
                         </div>
-
-                        <button 
+                        <button
                           onClick={() => removeItem(item.id)}
-                          className="text-slate-400 hover:text-rose-600 p-2 transition-colors"
+                          aria-label={`Remove ${item.title || item.name} from bag`}
+                          className="p-2 text-neutral-400 transition-colors hover:text-brand-500"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 size={18} aria-hidden />
                         </button>
                       </div>
-                    ))
-                  )}
+                    ))}
+                  </div>
                 </div>
 
                 {cart.length > 0 && (
-                  <div className="border-t border-slate-200 pt-4 space-y-4">
-                    <div className="flex justify-between items-center text-sm font-black text-slate-900">
-                      <span>Subtotal:</span>
-                      <span>₦{subtotal.toLocaleString()}</span>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between text-[16px] font-bold text-ink">
+                      <span>Subtotal</span>
+                      <span className="tabular-nums">{formatNGN(subtotal)}</span>
                     </div>
                     <button
                       onClick={handleProceedToCheckout}
-                      className="w-full py-4 bg-slate-900 text-white text-xs font-extrabold uppercase tracking-widest rounded-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-md"
+                      className="flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-[16px] font-semibold text-white transition-transform active:scale-[0.98]"
                     >
-                      Proceed to Checkout
-                      <ArrowRight className="w-4 h-4" />
+                      Proceed to checkout <ArrowRight size={18} aria-hidden />
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            {/* STEP 2: CHECKOUT / SHIPPING & PAYSTACK TRIGGER */}
             {step === 'checkout' && (
               <form onSubmit={handlePlaceOrder} className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Shipping Details</h3>
-                  <button 
-                    type="button" 
-                    onClick={() => setStep('cart')} 
-                    className="text-[11px] text-amber-600 font-bold hover:underline"
+                  <h3 className="text-lg font-bold text-ink">Shipping details</h3>
+                  <button
+                    type="button"
+                    onClick={() => setStep('cart')}
+                    className="inline-flex items-center gap-1 text-sm font-medium text-brand-500"
                   >
-                    ← Back to Cart
+                    <ArrowLeft size={15} aria-hidden /> Back to bag
                   </button>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">First Name</label>
-                    <input
-                      type="text"
-                      name="firstName"
-                      value={shippingData.firstName}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                    />
+                    <label htmlFor="ship-first" className={labelClass}>First name</label>
+                    <input id="ship-first" type="text" name="firstName" value={shippingData.firstName} onChange={handleInputChange} required className={inputClass} />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Last Name</label>
-                    <input
-                      type="text"
-                      name="lastName"
-                      value={shippingData.lastName}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                    />
+                    <label htmlFor="ship-last" className={labelClass}>Last name</label>
+                    <input id="ship-last" type="text" name="lastName" value={shippingData.lastName} onChange={handleInputChange} required className={inputClass} />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={shippingData.email}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
+                  <label htmlFor="ship-email" className={labelClass}>Email address</label>
+                  <input id="ship-email" type="email" name="email" value={shippingData.email} onChange={handleInputChange} required className={inputClass} />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    value={shippingData.phone}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
+                  <label htmlFor="ship-phone" className={labelClass}>Phone number</label>
+                  <input id="ship-phone" type="tel" name="phone" value={shippingData.phone} onChange={handleInputChange} required className={inputClass} />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">State</label>
-                    <input
-                      type="text"
-                      name="state"
-                      value={shippingData.state}
-                      onChange={handleInputChange}
-                      required
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                    />
+                    <label htmlFor="ship-state" className={labelClass}>State</label>
+                    <input id="ship-state" type="text" name="state" value={shippingData.state} onChange={handleInputChange} required className={inputClass} />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">City</label>
-                    <input
-                      type="text"
-                      name="city"
-                      value={shippingData.city}
-                      onChange={handleInputChange}
-                      required
-                      placeholder="e.g. Ikeja"
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                    />
+                    <label htmlFor="ship-city" className={labelClass}>City</label>
+                    <input id="ship-city" type="text" name="city" value={shippingData.city} onChange={handleInputChange} required placeholder="e.g. Ikeja" className={inputClass} />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Delivery Address</label>
-                  <input
-                    type="text"
-                    name="address"
-                    value={shippingData.address}
-                    onChange={handleInputChange}
-                    required
-                    placeholder="Street address or apartment"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900"
-                  />
+                  <label htmlFor="ship-address" className={labelClass}>Delivery address</label>
+                  <input id="ship-address" type="text" name="address" value={shippingData.address} onChange={handleInputChange} required placeholder="Street address or apartment" className={inputClass} />
                 </div>
 
-                <div className="border-t border-slate-200 pt-4 space-y-2">
-                  <div className="flex justify-between items-center text-sm font-black text-slate-900">
-                    <span>Total Amount:</span>
-                    <span className="text-amber-600">₦{subtotal.toLocaleString()}</span>
-                  </div>
+                <div className="flex items-center justify-between pt-2 text-[16px] font-bold text-ink">
+                  <span>Total</span>
+                  <span className="tabular-nums">{formatNGN(subtotal)}</span>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full mt-2 py-4 bg-slate-900 text-white text-xs font-extrabold uppercase tracking-widest rounded-xl hover:bg-slate-800 transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-[16px] font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-50"
                 >
-                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Pay Securely via Paystack'}
+                  {isSubmitting ? <Loader2 size={19} className="animate-spin" aria-hidden /> : 'Pay securely via Paystack'}
                 </button>
               </form>
             )}
-
           </div>
         </div>
       </div>
