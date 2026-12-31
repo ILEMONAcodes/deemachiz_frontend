@@ -3,7 +3,50 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-white text-slate-900 antialiased;
+    @apply bg-ink-950 font-body text-cream antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: #ffce3d;
+    color: #171021;
+  }
+  :focus-visible {
+    outline: 3px solid #ffce3d;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+/* Card -> PDP shared-element morph (View Transitions, Chromium).
+   Fallback everywhere else is a normal navigation. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+::view-transition-group(*) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation: none !important;
   }
 }

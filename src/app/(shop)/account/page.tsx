@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { API_BASE_URL } from '@/lib/catalog';
 
 interface UserProfile {
   email: string;
@@ -18,12 +19,12 @@ export default function AccountPage() {
     // Fetch user profile data or check auth token from localStorage/cookies
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/auth/login');
+      router.push('/login');
       return;
     }
 
     // Example fetch to your backend API route
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://deemachiz-backend.onrender.com'}/users/me`, {
+    fetch(`${API_BASE_URL}/auth/me`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -72,7 +73,7 @@ export default function AccountPage() {
         <button
           onClick={() => {
             localStorage.removeItem('token');
-            router.push('/auth/login');
+            router.push('/login');
           }}
           className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition"
         >

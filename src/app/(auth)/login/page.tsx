@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { API_BASE_URL } from '@/lib/catalog';
 import { Mail, Lock, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 
 function LoginForm() {
@@ -32,7 +33,7 @@ function LoginForm() {
       formData.append('password', password);
 
       // 2. Authenticate against FastAPI backend
-      const res = await fetch('https://deemachiz-backend.onrender.com/auth/login', {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -49,7 +50,7 @@ function LoginForm() {
       const token = data.access_token;
 
       // 3. Fetch authenticated user profile details from /auth/me
-      const userRes = await fetch('https://deemachiz-backend.onrender.com/auth/me', {
+      const userRes = await fetch(`${API_BASE_URL}/auth/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

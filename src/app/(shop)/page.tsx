@@ -1,404 +1,201 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
-import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { apiClient } from '@/lib/api-client';
-import {
-  ShoppingBag,
-  Search,
-  Package,
-  ArrowRight,
-  Loader2,
-  SlidersHorizontal,
-  Pause,
-  Play,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
+import { ArrowRight, Coins, MoonStar, Sparkles } from 'lucide-react';
+import { fetchProducts, formatNGN, type ClubProduct } from '@/lib/catalog';
+import BeddingArt, { Sunburst, Stars } from '@/components/club/BeddingArt';
+import SlidingPill from '@/components/club/SlidingPill';
 
-interface Product {
-  id: number;
-  title?: string;
-  name?: string;
-  description?: string;
-  price: number;
-  image_url?: string;
-  category?: string;
-  stock_quantity?: number;
-}
+export default function HomePage() {
+  const router = useRouter();
+  const [products, setProducts] = useState<ClubProduct[]>([]);
+  const [source, setSource] = useState<'api' | 'concept'>('concept');
+  const [loading, setLoading] = useState(true);
+  const [category, setCategory] = useState('All');
 
-interface Slide {
-  id: number;
-  title: string;
-  subtitle: string;
-  category: string;
-  buttonText: string;
-  buttonLink: string;
-  imageUrl: string;
-}
+  useEffect(() => {
+    let alive = true;
+    fetchProducts().then(({ products: list, source: src }) => {
+      if (!alive) return;
+      setProducts(list);
+      setSource(src);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-const HERO_SLIDES: Slide[] = [
-  {
-    id: 1,
-    title: 'Egyptian Cotton Duvet Sets',
-    subtitle: '1000-Thread Count Ultra Luxury. Pure breathability and hotel-grade elegance for perfect rest.',
-    category: 'DUVETS',
-    buttonText: 'EXPLORE DUVETS',
-    buttonLink: '/products?category=duvets',
-    imageUrl: 'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?q=80&w=2070&auto=format&fit=crop',
-  },
-  {
-    id: 2,
-    title: 'Silk & Satin Bed Sheets',
-    subtitle: 'Silky smooth bedding sets tailored to transform your bedroom into a sanctuary.',
-    category: 'BEDSHEETS',
-    buttonText: 'EXPLORE BEDSHEETS',
-    buttonLink: '/products?category=bedsheets',
-    imageUrl: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?q=80&w=2070&auto=format&fit=crop',
-  },
-  {
-    id: 3,
-    title: 'Ergonomic Support Pillows',
-    subtitle: 'Designed for optimal neck alignment and cloud-like plush softness every night.',
-    category: 'PILLOWS',
-    buttonText: 'DISCOVER PILLOWS',
-    buttonLink: '/products?category=pillows',
-    imageUrl: 'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=1200',
-  },
-  {
-    id: 4,
-    title: 'Luxury Velvet Bedspreads',
-    subtitle: 'Handcrafted premium bed covers made for warmth, comfort, and timeless beauty.',
-    category: 'BEDSPREADS',
-    buttonText: 'EXPLORE BEDSPREADS',
-    buttonLink: '/products?category=bedspreads',
-    imageUrl: 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?q=80&w=2071&auto=format&fit=crop',
-  },
-];
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(products.map((p) => p.category)))],
+    [products],
+  );
+  const visible = category === 'All' ? products : products.filter((p) => p.category === category);
+  const hero = products.find((p) => p.kind === 'pillow') || products[0];
 
-const SLIDE_DURATION = 6000;
-
-// Helper to validate whether an image URL is safe for next/image
-const isValidImageUrl = (url?: string): boolean => {
-  if (!url) return false;
-  return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/');
-};
-
-export default function StorefrontHomePage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-
-  const [currentSlide, setCurrentSlide] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await apiClient<Product[]>('/products');
-      setProducts(data || []);
-    } catch (err) {
-      console.error('Failed to fetch products:', err);
-    } finally {
-      setIsLoading(false);
+  const goProduct = (id: number) => {
+    const concept = new URLSearchParams(window.location.search).has('concept') ? '?concept=1' : '';
+    const url = `/products/${id}${concept}`;
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (doc.startViewTransition && !reduced) {
+      doc.startViewTransition(() => router.push(url));
+    } else {
+      router.push(url);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
-  const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-  }, []);
-
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
   };
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      nextSlide();
-    }, SLIDE_DURATION);
-    return () => clearInterval(interval);
-  }, [isPlaying, nextSlide]);
-
-  const activeSlide = HERO_SLIDES[currentSlide];
-
-  const dynamicCategories = Array.from(
-    new Set(products.map((p) => p.category?.toUpperCase()).filter(Boolean))
-  ) as string[];
-
-  const categories = ['ALL', ...dynamicCategories];
-
-  const filteredProducts = products.filter((product) => {
-    const titleText = (product.title || product.name || '').toLowerCase();
-    const descriptionText = (product.description || '').toLowerCase();
-    const query = searchQuery.toLowerCase();
-
-    const matchesSearch = titleText.includes(query) || descriptionText.includes(query);
-
-    const matchesCategory =
-      selectedCategory === 'ALL' ||
-      product.category?.toUpperCase() === selectedCategory.toUpperCase();
-
-    return matchesSearch && matchesCategory;
-  });
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-16">
-      
-      {/* Dynamic Hero Slideshow */}
-      <section className="relative w-full h-[82vh] min-h-[580px] max-h-[850px] overflow-hidden bg-black text-white">
-        {HERO_SLIDES.map((slide, index) => {
-          const isActive = index === currentSlide;
-          return (
-            <div
-              key={slide.id}
-              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-                isActive ? 'opacity-100 z-10 scale-100' : 'opacity-0 z-0 scale-105'
-              } transition-transform duration-[7000ms]`}
+    <div className="overflow-x-clip">
+      {/* Poster hero — type left, stage right, art never over copy. */}
+      <section className="relative mx-auto grid max-w-7xl items-center gap-4 px-4 pb-10 pt-7 sm:px-6 lg:grid-cols-2 lg:gap-6 lg:pt-16">
+        <div className="relative z-10 animate-rise-in">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 font-display font-bold text-cream-dim">
+            <MoonStar size={18} className="text-butter" aria-hidden />
+            Deemachiz Beddings presents
+          </p>
+          <h1 className="mt-4 font-display text-[15.5vw] font-extrabold leading-[0.92] tracking-tight text-cream sm:text-7xl lg:mt-5 lg:text-[6.2rem]">
+            SLEEP
+            <br />
+            LIKE IT&rsquo;S
+            <br />
+            <span className="text-butter">A CLUB.</span>
+          </h1>
+          <p className="mt-5 max-w-md text-lg font-semibold leading-relaxed text-cream-dim">
+            Pillows you can throw before you buy them. Duvets with stage presence.
+            Tap a softness score and play with the product — that is the review.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a
+              href="#shop"
+              className="inline-flex min-h-[54px] items-center gap-2 rounded-full bg-butter px-7 font-display text-lg font-bold text-ink-900 transition-transform duration-150 ease-club active:scale-[0.97]"
             >
-              <Image
-                src={slide.imageUrl}
-                alt={slide.title}
-                fill
-                priority={index === 0}
-                className="object-cover object-center"
-                unoptimized
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/30 md:to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/40" />
-            </div>
-          );
-        })}
-
-        <div className="relative z-20 h-full max-w-6xl mx-auto px-4 sm:px-6 flex flex-col justify-between py-10">
-          <div className="flex justify-end pt-2">
-            <div className="text-xl font-light tracking-widest text-white/90 font-mono">
-              <span className="font-bold text-white">0{currentSlide + 1}</span>
-              <span className="text-white/40"> / 0{HERO_SLIDES.length}</span>
-            </div>
-          </div>
-
-          <div className="max-w-xl my-auto space-y-5">
-            <span className="inline-block px-3 py-1 bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-extrabold uppercase tracking-widest rounded-md backdrop-blur-md">
-              {activeSlide.category}
-            </span>
-
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight transition-all">
-              {activeSlide.title}
-            </h1>
-
-            <p className="text-xs sm:text-sm text-gray-200 font-normal leading-relaxed line-clamp-3">
-              {activeSlide.subtitle}
-            </p>
-
-            <div className="pt-2">
-              <Link
-                href={activeSlide.buttonLink}
-                className="inline-flex items-center justify-center px-7 py-3.5 bg-amber-500 text-black font-extrabold text-xs uppercase tracking-wider hover:bg-amber-400 transition-all shadow-lg rounded-sm active:scale-95"
+              Shop the club <ArrowRight size={20} aria-hidden />
+            </a>
+            {hero && (
+              <button
+                onClick={() => goProduct(hero.id)}
+                className="inline-flex min-h-[54px] items-center gap-2 rounded-full border-2 border-line bg-surface px-7 font-display text-lg font-bold text-cream transition-transform duration-150 ease-club active:scale-[0.97]"
               >
-                {activeSlide.buttonText}
-              </Link>
-            </div>
+                <Sparkles size={20} className="text-butter" aria-hidden />
+                Throw the pillow
+              </button>
+            )}
           </div>
+          {source === 'concept' && !loading && (
+            <p className="mt-5 inline-block rounded-full bg-surface px-4 py-1.5 text-sm font-black text-cream-faint">
+              Concept catalogue — sample products &amp; prices for review
+            </p>
+          )}
+        </div>
 
-          <div className="space-y-4">
-            <div className="w-full max-w-md relative">
-              <div className="relative flex items-center">
-                <Search className="w-4 h-4 absolute left-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search products, materials, or sizes..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-black/50 backdrop-blur-md border border-white/20 text-white placeholder-gray-400 text-xs focus:outline-none focus:border-amber-500 transition-all shadow-inner"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-4">
-              <div className="flex items-center gap-2 flex-1 max-w-xs">
-                {HERO_SLIDES.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentSlide(idx)}
-                    className="h-1 flex-1 bg-white/20 rounded-full overflow-hidden transition-all"
-                    aria-label={`Go to slide ${idx + 1}`}
-                  >
-                    <div
-                      className={`h-full bg-amber-500 transition-all ${
-                        idx === currentSlide
-                          ? isPlaying
-                            ? 'w-full duration-[6000ms] linear'
-                            : 'w-full'
-                          : 'w-0 duration-300'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white transition-all"
-                >
-                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                </button>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={prevSlide}
-                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white transition-all"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={nextSlide}
-                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white transition-all"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px]">
+          <Sunburst className="absolute inset-0 m-auto aspect-square w-[92%] animate-spin-slow" opacity={0.2} />
+          <Stars className="absolute inset-0 h-full w-full" />
+          {hero && (
+            <button
+              onClick={() => goProduct(hero.id)}
+              aria-label={`Open ${hero.name} and play with the pillow`}
+              className="absolute inset-0 m-auto w-[86%] animate-bob"
+            >
+              <BeddingArt product={hero} className="w-full drop-shadow-[0_36px_44px_rgba(0,0,0,0.55)]" />
+            </button>
+          )}
+          <span className="absolute bottom-6 left-2 -rotate-6 rounded-full bg-butter px-4 py-2 font-display font-extrabold text-ink-900 shadow-lg sm:left-8">
+            Softness you can throw
+          </span>
+          <span className="absolute right-2 top-6 rotate-3 rounded-full bg-cream px-4 py-2 font-display font-extrabold text-ink-900 shadow-lg sm:right-8">
+            Members only*
+          </span>
         </div>
       </section>
 
-      {/* Main Content Area */}
-      <main id="catalog-section" className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 space-y-8">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-          <div>
-            <h2 className="text-lg font-black text-slate-900 tracking-tight">
-              {selectedCategory === 'ALL'
-                ? 'Featured Collection'
-                : `${selectedCategory.charAt(0) + selectedCategory.slice(1).toLowerCase()} Collection`}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Showing {filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
-            <SlidersHorizontal className="w-4 h-4 text-slate-400 shrink-0 mr-1 hidden sm:block" />
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all whitespace-nowrap ${
-                  selectedCategory.toUpperCase() === cat.toUpperCase()
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+      {/* Shop floor */}
+      <section id="shop" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-16 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-4xl font-extrabold text-cream sm:text-5xl">Tonight&rsquo;s line-up</h2>
+          <SlidingPill options={categories} value={category} onChange={setCategory} label="Filter by category" />
         </div>
 
-        {/* Product Grid */}
-        {isLoading ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 space-y-3">
-            <Loader2 className="w-8 h-8 animate-spin text-slate-900" />
-            <p className="text-xs font-medium">Loading catalog...</p>
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center max-w-md mx-auto space-y-4">
-            <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400">
-              <Package className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900">No Products Found</h3>
-            <p className="text-xs text-slate-500">
-              We couldn't find any items matching your current search or category filter.
-            </p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('ALL');
-              }}
-              className="text-xs font-bold text-slate-900 underline pt-2"
-            >
-              Reset filters
-            </button>
+        {loading ? (
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading products">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-80 animate-pulse rounded-club bg-surface" />
+            ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => {
-              const displayTitle = product.title || product.name || 'Untitled Product';
-              const hasValidImage = isValidImageUrl(product.image_url);
-
-              return (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.id}`}
-                  className="group bg-white border border-slate-200 rounded-3xl overflow-hidden hover:shadow-md transition-all flex flex-col"
+          <div key={category} className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {visible.map((p, i) => (
+              <article
+                key={p.id}
+                className="group animate-rise-in overflow-hidden rounded-club border border-line/70 bg-surface"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <button
+                  onClick={() => goProduct(p.id)}
+                  className="block w-full text-left"
+                  aria-label={`View ${p.name}, softness ${p.softness.toFixed(1)}`}
                 >
-                  <div className="aspect-square bg-slate-100 relative overflow-hidden">
-                    {hasValidImage ? (
-                      <Image
-                        src={product.image_url!}
-                        alt={displayTitle}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        unoptimized
-                      />
+                  <span className="relative block aspect-[4/3] overflow-hidden bg-ink-800">
+                    <Sunburst className="absolute inset-0 m-auto aspect-square w-[86%] opacity-70 transition-transform duration-500 ease-club group-hover:rotate-12" opacity={0.13} />
+                    {p.imageUrl ? (
+                      <Image src={p.imageUrl} alt={p.name} fill className="object-cover" sizes="(max-width: 640px) 100vw, 25vw" />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 space-y-2">
-                        <ShoppingBag className="w-8 h-8" />
-                        <span className="text-[10px] uppercase font-bold tracking-wider">
-                          No Preview
-                        </span>
-                      </div>
-                    )}
-
-                    {product.category && (
-                      <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-md border border-slate-200 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full">
-                        {product.category}
+                      <span
+                        className="absolute inset-0 m-auto w-[88%] transition-transform duration-300 ease-club group-hover:-rotate-2 group-hover:scale-[1.04]"
+                        style={{ viewTransitionName: `product-art-${p.id}` } as React.CSSProperties}
+                      >
+                        <BeddingArt product={p} className="w-full" />
                       </span>
                     )}
-                  </div>
-
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div>
-                      <h3 className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">
-                        {displayTitle}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
-                        {product.description || 'No product description available.'}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-black text-slate-900">
-                        {formatCurrency(product.price)}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 group-hover:translate-x-0.5 transition-transform">
-                        View Details
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+                    <span className="absolute left-4 top-4 rounded-full bg-ink-950/85 px-3 py-1.5 font-display text-sm font-bold text-butter">
+                      Softness {p.softness.toFixed(1)}
+                    </span>
+                  </span>
+                  <span className="block p-5">
+                    <span className="text-sm font-black uppercase tracking-[0.14em] text-cream-faint">{p.category}</span>
+                    <span className="mt-1 block font-display text-2xl font-extrabold leading-tight text-cream">{p.name}</span>
+                    <span className="mt-3 flex items-baseline gap-2">
+                      <span className="font-display text-xl font-bold tabular-nums text-cream">{formatNGN(p.price)}</span>
+                      {p.source === 'concept' && <span className="text-xs font-black uppercase tracking-wide text-cream-faint">sample price</span>}
+                    </span>
+                  </span>
+                </button>
+              </article>
+            ))}
           </div>
         )}
-      </main>
+        {!loading && visible.length === 0 && (
+          <p className="mt-10 rounded-club bg-surface p-8 text-center font-display text-xl font-bold text-cream-dim">
+            Nothing on stage in this category yet.
+          </p>
+        )}
+      </section>
+
+      {/* Club coin teaser */}
+      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+        <div className="relative overflow-hidden rounded-club-lg border border-line/70 bg-surface px-6 py-10 sm:px-10">
+          <Sunburst className="pointer-events-none absolute -right-24 -top-24 aspect-square w-96 animate-spin-slow" opacity={0.16} />
+          <div className="relative max-w-xl">
+            <h2 className="font-display text-4xl font-extrabold leading-tight text-cream">
+              There is a coin hidden in this store.
+            </h2>
+            <p className="mt-3 text-lg font-semibold text-cream-dim">
+              Club points live up top. Tap them, flick the coin, watch it turn itself
+              back to face you. We built it because craft.
+            </p>
+            <button
+              onClick={() => window.dispatchEvent(new Event('open-coin'))}
+              className="mt-6 inline-flex min-h-[54px] items-center gap-2 rounded-full bg-butter px-7 font-display text-lg font-bold text-ink-900 transition-transform duration-150 ease-club active:scale-[0.97]"
+            >
+              <Coins size={21} aria-hidden /> Find the coin
+            </button>
+          </div>
+        </div>
+        <p className="mt-4 text-sm font-semibold text-cream-faint">*Everyone is a member. That is the trick.</p>
+      </section>
     </div>
   );
 }
