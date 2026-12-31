@@ -39,14 +39,14 @@ export default function CustomerOrdersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center pt-28">
+      <div className="min-h-[70vh] flex items-center justify-center pt-8">
         <Loader2 className="w-8 h-8 animate-spin text-slate-900" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 pt-28 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 py-12 pt-8 space-y-6">
       <h1 className="text-2xl font-black text-slate-900">My Orders</h1>
 
       {orders.length === 0 ? (

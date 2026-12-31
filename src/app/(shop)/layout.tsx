@@ -1,8 +1,7 @@
-import ClubShell from '@/components/club/ClubShell';
+import ShopShell from '@/components/shop/ShopShell';
 
-// Fixed Phase 1: this layout previously rendered nested <html><body> plus a
-// second CartProvider/CartDrawer. Root layout owns providers + drawer;
-// the shop layout is now just the Midnight Sleep Club shell.
+// Root layout owns providers + cart drawer; the shop layout is the
+// Hollin-style shell (header, search, floating glass nav + bag).
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
-  return <ClubShell>{children}</ClubShell>;
+  return <ShopShell>{children}</ShopShell>;
 }

@@ -100,7 +100,7 @@ export default function CheckoutPage() {
   if (!user) return null;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 pt-28">
+    <div className="max-w-4xl mx-auto px-4 py-12 pt-8">
       <div className="flex items-center gap-2 mb-8 text-xs font-bold text-slate-500">
         <span>Cart</span> &gt; <span className="text-slate-950 underline font-black">Secure Checkout</span>
       </div>

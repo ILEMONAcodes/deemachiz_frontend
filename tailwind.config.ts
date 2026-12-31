@@ -1,56 +1,47 @@
 import type { Config } from 'tailwindcss';
 
-// Midnight Sleep Club design tokens (Phase 1).
-// One loud accent (butter) reserved for touch/heat moments only.
-// `brand` blue kept so untouched admin/auth surfaces don't break.
+// Hollin-reference design tokens (see ecommerce-crazy/reference-uixalamin/ANATOMY.md).
+// Light mint-white store; colour lives in flat product-card grounds + one
+// saturated brand red. `brand` is a red scale so legacy shop/auth surfaces
+// pick up the identity without edits; admin keeps its slate chrome.
 const config: Config = {
   content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
       colors: {
-        ink: { 950: '#100a17', 900: '#171021', 800: '#1f1530' },
-        surface: { DEFAULT: '#251839', raised: '#2f2047', soft: '#3a2a56' },
-        line: '#453363',
-        cream: { DEFAULT: '#fff4e3', dim: '#d8c9e6', faint: '#a894c4' },
-        butter: { DEFAULT: '#ffce3d', deep: '#e8a90c', soft: '#ffe29a' },
+        page: '#F8FDF9',
+        ink: '#111418',
+        pale: '#E9EEE8',
+        card: {
+          sage: '#B6C3A5',
+          pink: '#F0B8BE',
+          lavender: '#C7BCE5',
+          slate: '#476184',
+          yellow: '#F6DF66',
+          mint: '#A7DAB7',
+          sky: '#7FB8E8',
+          olive: '#757449',
+          teal: '#093D46',
+        },
         brand: {
-          50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
-          400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
-          800: '#1e40af', 900: '#1e3a8a', 950: '#172554',
+          50: '#FEF2F0', 100: '#FEE3DE', 200: '#FCC9BF', 300: '#FAA18D',
+          400: '#F56B4A', 500: '#ED3311', 600: '#D92B0D', 700: '#B4220B',
+          800: '#8F1D0E', 900: '#751D10', 950: '#400B04',
         },
       },
       fontFamily: {
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
         body: ['var(--font-body)', 'system-ui', 'sans-serif'],
       },
-      borderRadius: { club: '1.75rem', 'club-lg': '2.5rem' },
-      transitionTimingFunction: {
-        club: 'cubic-bezier(0.23, 1, 0.32, 1)',
-        drawer: 'cubic-bezier(0.32, 0.72, 0, 1)',
-      },
       keyframes: {
-        bob: {
-          '0%, 100%': { transform: 'translateY(0) rotate(-2deg)' },
-          '50%': { transform: 'translateY(-14px) rotate(1.5deg)' },
-        },
-        'spin-slow': {
-          from: { transform: 'rotate(0deg)' },
-          to: { transform: 'rotate(360deg)' },
-        },
         'rise-in': {
-          from: { opacity: '0', transform: 'translateY(18px) scale(0.98)' },
-          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
-        },
-        twinkle: {
-          '0%, 100%': { opacity: '0.25' },
-          '50%': { opacity: '1' },
+          from: { opacity: '0', transform: 'translateY(14px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
         },
       },
       animation: {
-        bob: 'bob 5s ease-in-out infinite',
-        'spin-slow': 'spin-slow 60s linear infinite',
-        'rise-in': 'rise-in 0.55s cubic-bezier(0.23, 1, 0.32, 1) both',
-        twinkle: 'twinkle 3s ease-in-out infinite',
+        'rise-in': 'rise-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) both',
       },
     },
   },

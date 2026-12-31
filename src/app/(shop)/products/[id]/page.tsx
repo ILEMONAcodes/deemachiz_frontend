@@ -1,16 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+// Product detail, light Hollin system: cutout on its ground-colour card,
+// sliding-pill size selector, quantity, red Add to bag with fly-to-bag to
+// the nav bag. Order Now (API products) keeps the existing ShippingModal
+// direct-checkout path. Concept products add to the local bag only —
+// no fake checkout.
+
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { ArrowLeft, Check, Feather, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
-import { fetchProduct, formatNGN, type ClubProduct } from '@/lib/catalog';
+import { ArrowLeft, Minus, Plus, ShieldCheck, Truck } from 'lucide-react';
+import {
+  fetchProduct,
+  fetchProducts,
+  formatNGN,
+  type ShopProduct,
+} from '@/lib/catalog';
 import { apiClient } from '@/lib/api-client';
-import { useCart } from '@/context/CartContext';
-import { useAuth } from '@/context/AuthContext';
-import BeddingArt, { Sunburst, Stars } from '@/components/club/BeddingArt';
-import SlidingPill from '@/components/club/SlidingPill';
-import PillowToy from '@/components/club/PillowToy';
+import { useAddToBag } from '@/components/shop/useAddToBag';
+import ProductCard from '@/components/shop/ProductCard';
 import ShippingModal from '@/components/ShippingModal';
 
 // Concept size variants — backend has no variant fields yet (audit §6).
@@ -21,18 +28,17 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = Number(params?.id);
-  const { addItem } = useCart();
-  const { user } = useAuth();
+  const { addToBag } = useAddToBag();
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  const [product, setProduct] = useState<ClubProduct | null>(null);
+  const [product, setProduct] = useState<ShopProduct | null>(null);
+  const [related, setRelated] = useState<ShopProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [size, setSize] = useState('Queen');
   const [quantity, setQuantity] = useState(1);
-  const [toyOpen, setToyOpen] = useState(false);
-  const [toast, setToast] = useState('');
-  const [adding, setAdding] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [orderError, setOrderError] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -40,26 +46,32 @@ export default function ProductDetailPage() {
       if (!alive) return;
       setProduct(p);
       setLoading(false);
+      if (p) {
+        fetchProducts().then(({ products }) => {
+          if (!alive) return;
+          const sameCategory = products.filter(
+            (item) => item.id !== p.id && item.category === p.category,
+          );
+          const rest = products.filter(
+            (item) => item.id !== p.id && item.category !== p.category,
+          );
+          setRelated([...sameCategory, ...rest].slice(0, 4));
+        });
+      }
     });
     return () => {
       alive = false;
     };
   }, [id]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(''), 4200);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   if (loading) {
     return (
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-2" aria-label="Loading product">
-        <div className="aspect-[4/3] animate-pulse rounded-club-lg bg-surface" />
+      <div className="grid gap-8 pt-6 lg:grid-cols-2" aria-label="Loading product">
+        <div className="aspect-[4/5] animate-pulse rounded-[24px] bg-pale" />
         <div className="space-y-4">
-          <div className="h-14 animate-pulse rounded-club bg-surface" />
-          <div className="h-40 animate-pulse rounded-club bg-surface" />
-          <div className="h-14 animate-pulse rounded-full bg-surface" />
+          <div className="h-12 animate-pulse rounded-2xl bg-pale" />
+          <div className="h-36 animate-pulse rounded-2xl bg-pale" />
+          <div className="h-14 animate-pulse rounded-full bg-pale" />
         </div>
       </div>
     );
@@ -67,43 +79,28 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <h1 className="font-display text-4xl font-extrabold text-cream">This bed is empty.</h1>
-        <p className="mt-3 font-semibold text-cream-dim">We could not find that product.</p>
+      <div className="mx-auto max-w-md pt-16 text-center">
+        <h1 className="text-3xl font-bold tracking-tight text-ink">This bed is empty.</h1>
+        <p className="mt-2 text-neutral-500">We could not find that product.</p>
         <button
           onClick={() => router.push('/')}
-          className="mt-6 min-h-[52px] rounded-full bg-butter px-7 font-display text-lg font-bold text-ink-900 active:scale-[0.97]"
+          className="mt-6 h-[52px] rounded-full bg-brand-500 px-7 font-medium text-white transition-transform active:scale-95"
         >
-          Back to the club
+          Back to shop
         </button>
       </div>
     );
   }
 
   const total = product.price * quantity;
-
-  const handleAdd = async () => {
-    if (product.source === 'concept') {
-      // Concept product: no fake order. Local confirmation only.
-      setToast(`Concept bag: ${quantity} × ${product.name} (${size}) — sample product, nothing charged.`);
-      return;
-    }
-    setAdding(true);
-    try {
-      await addItem(product.id, quantity); // existing server cart; opens drawer
-      if (!user) setToast('Sign in to keep your bag.');
-    } catch {
-      setToast('Could not add to bag. Check your connection and try again.');
-    } finally {
-      setAdding(false);
-    }
-  };
+  const sizeIndex = SIZES.indexOf(size);
 
   const handleDirectOrder = async (shipping: {
     first_name: string; last_name: string; email: string; phone: string;
     state: string; city: string; address: string;
   }) => {
     setOrdering(true);
+    setOrderError('');
     try {
       const data = await apiClient<{ payment_url?: string }>('/orders/checkout-direct', {
         method: 'POST',
@@ -113,45 +110,35 @@ export default function ProductDetailPage() {
       else throw new Error('No payment URL');
     } catch {
       setOrdering(false);
-      setToast('Direct order failed. Try the bag checkout instead.');
+      setOrderError('Direct order failed. Try the bag checkout instead.');
     }
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6">
+    <div className="pt-5">
       <button
         onClick={() => router.back()}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-5 font-display font-bold text-cream transition-transform duration-150 ease-club active:scale-[0.97]"
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-pale px-5 font-medium text-ink transition-transform active:scale-95"
       >
-        <ArrowLeft size={19} aria-hidden /> Back
+        <ArrowLeft size={18} aria-hidden /> Back
       </button>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
-        {/* Stage */}
-        <div className="relative overflow-hidden rounded-club-lg border border-line/70 bg-ink-800">
-          <Sunburst className="absolute inset-0 m-auto aspect-square w-[88%] animate-spin-slow" opacity={0.18} />
-          <Stars className="absolute inset-0 h-full w-full" />
-          <button
-            onClick={() => setToyOpen(true)}
-            aria-label={`Play with the ${product.name} — drag and throw it`}
-            className="relative block aspect-[4/3] w-full"
-          >
-            {product.imageUrl ? (
-              <Image src={product.imageUrl} alt={product.name} fill className="object-cover" sizes="(max-width: 1024px) 100vw, 50vw" priority />
-            ) : (
-              <span
-                className="absolute inset-0 m-auto w-[88%] animate-bob"
-                style={{ viewTransitionName: `product-art-${product.id}` } as React.CSSProperties}
-              >
-                <BeddingArt product={product} className="w-full drop-shadow-[0_32px_40px_rgba(0,0,0,0.55)]" />
-              </span>
-            )}
-          </button>
-          <span className="absolute bottom-5 left-5 -rotate-3 rounded-full bg-butter px-4 py-2 font-display font-extrabold text-ink-900 shadow-lg">
-            Tap it. Throw it.
-          </span>
+      <div data-fly-scope className="mt-5 grid items-start gap-8 lg:grid-cols-2">
+        {/* Product on its ground colour */}
+        <div
+          className="relative aspect-[4/5] overflow-hidden rounded-[24px] sm:aspect-square lg:aspect-[4/5]"
+          style={{ backgroundColor: product.ground }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            ref={imgRef}
+            data-fly-img
+            src={product.imageUrl}
+            alt={product.name}
+            className="absolute inset-0 m-auto max-h-[80%] w-[80%] object-contain drop-shadow-[0_28px_28px_rgba(17,20,24,0.28)]"
+          />
           {product.source === 'concept' && (
-            <span className="absolute right-5 top-5 rounded-full bg-ink-950/85 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-cream-dim">
+            <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink">
               Concept product
             </span>
           )}
@@ -159,112 +146,127 @@ export default function ProductDetailPage() {
 
         {/* Details */}
         <div className="animate-rise-in">
-          <p className="text-sm font-black uppercase tracking-[0.16em] text-cream-faint">{product.category}</p>
-          <h1 className="mt-2 font-display text-5xl font-extrabold leading-[1.02] text-cream sm:text-6xl">
+          <p className="text-sm font-medium text-neutral-500">{product.category}</p>
+          <h1 className="mt-1 text-4xl font-bold leading-tight tracking-tight text-ink">
             {product.name}
           </h1>
-          <p className="mt-4 flex flex-wrap items-baseline gap-3">
-            <span className="font-display text-4xl font-extrabold tabular-nums text-cream">{formatNGN(product.price)}</span>
+          <p className="mt-3 flex flex-wrap items-baseline gap-3">
+            <span className="text-3xl font-bold tabular-nums text-ink">{formatNGN(product.price)}</span>
             {product.source === 'concept' && (
-              <span className="rounded-full bg-surface px-3 py-1 text-xs font-black uppercase tracking-wide text-cream-faint">
-                sample price
+              <span className="rounded-full bg-pale px-3 py-1 text-xs font-semibold text-neutral-600">
+                Sample price — concept catalogue
               </span>
             )}
           </p>
           {product.description && (
-            <p className="mt-4 max-w-lg text-lg font-semibold leading-relaxed text-cream-dim">{product.description}</p>
+            <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-neutral-600">
+              {product.description}
+            </p>
           )}
 
-          {/* Softness — the hidden-gem trigger */}
-          <button
-            onClick={() => setToyOpen(true)}
-            aria-label={`Softness ${product.softness.toFixed(1)} out of 10. Tap to play with the pillow.`}
-            className="mt-7 flex w-full items-center justify-between rounded-club border-2 border-butter/60 bg-surface px-6 py-5 text-left transition-transform duration-150 ease-club active:scale-[0.99]"
-          >
-            <span>
-              <span className="block font-display text-lg font-bold text-cream-dim">Softness score</span>
-              <span className="block font-display text-5xl font-extrabold tabular-nums text-butter">
-                {product.softness.toFixed(1)}
-                <span className="text-2xl text-cream-faint"> / 10</span>
-              </span>
-            </span>
-            <span className="flex items-center gap-2 rounded-full bg-butter px-4 py-2.5 font-display font-extrabold text-ink-900">
-              <Feather size={19} aria-hidden /> Play
-            </span>
-          </button>
-          <div className="mt-3 h-3 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-            <div className="h-full rounded-full bg-butter" style={{ width: `${product.softness * 10}%` }} />
-          </div>
-
           <div className="mt-8">
-            <p className="mb-3 font-display text-lg font-bold text-cream">
-              Size <span className="text-sm font-bold text-cream-faint">(concept variants — final sizes TBC)</span>
+            <p className="mb-3 font-semibold text-ink">
+              Size{' '}
+              <span className="text-sm font-normal text-neutral-500">
+                (concept variants — final sizes TBC)
+              </span>
             </p>
-            <SlidingPill options={SIZES} value={size} onChange={setSize} label="Choose a size" size="lg" />
+            <div
+              role="radiogroup"
+              aria-label="Choose a size"
+              className="relative grid grid-cols-4 rounded-full bg-pale p-1"
+            >
+              <span
+                aria-hidden
+                className="absolute inset-y-1 left-1 rounded-full bg-ink transition-transform duration-300 ease-out"
+                style={{
+                  width: 'calc((100% - 8px) / 4)',
+                  transform: `translateX(${sizeIndex * 100}%)`,
+                }}
+              />
+              {SIZES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={size === option}
+                  onClick={() => setSize(option)}
+                  className={`relative z-10 h-11 rounded-full text-[15px] font-medium transition-colors duration-300 ${
+                    size === option ? 'text-white' : 'text-ink'
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center gap-4">
-            <div className="inline-flex items-center gap-1 rounded-full border border-line bg-surface p-1.5" aria-label="Quantity">
+          <div className="mt-6 flex items-center gap-4">
+            <div className="inline-flex items-center gap-1 rounded-full bg-pale p-1" aria-label="Quantity">
               <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-cream active:scale-[0.95]"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-transform active:scale-95"
               >
-                <Minus size={19} aria-hidden />
+                <Minus size={18} aria-hidden />
               </button>
-              <span className="min-w-8 text-center font-display text-xl font-extrabold tabular-nums text-cream" aria-live="polite">
+              <span className="min-w-8 text-center text-lg font-bold tabular-nums" aria-live="polite">
                 {quantity}
               </span>
               <button
                 onClick={() => setQuantity((q) => Math.min(9, q + 1))}
                 aria-label="Increase quantity"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-cream active:scale-[0.95]"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-transform active:scale-95"
               >
-                <Plus size={19} aria-hidden />
+                <Plus size={18} aria-hidden />
               </button>
             </div>
-            <p className="font-bold text-cream-faint">Physics note: softer squishes deeper in the toy. Try it.</p>
+            <p className="text-sm text-neutral-500">{size} · {quantity} in bag on add</p>
           </div>
 
           <button
-            onClick={handleAdd}
-            disabled={adding}
-            className="mt-7 min-h-[60px] w-full rounded-full bg-butter px-7 font-display text-xl font-extrabold text-ink-900 transition-transform duration-150 ease-club active:scale-[0.98] disabled:opacity-60"
+            onClick={() => addToBag(product, imgRef.current, quantity)}
+            className="mt-7 h-[58px] w-full rounded-full bg-brand-500 text-[17px] font-semibold text-white transition-transform active:scale-[0.98]"
           >
-            {adding ? 'Adding…' : `Add ${size} to bag — ${formatNGN(total)}`}
+            Add to bag — {formatNGN(total)}
           </button>
 
           {product.source === 'api' && (
             <button
               onClick={() => setShipOpen(true)}
-              className="mt-3 min-h-[54px] w-full rounded-full border-2 border-line bg-surface px-7 font-display text-lg font-bold text-cream transition-transform duration-150 ease-club active:scale-[0.98]"
+              className="mt-3 h-[54px] w-full rounded-full bg-ink text-[16px] font-semibold text-white transition-transform active:scale-[0.98]"
             >
               Order now
             </button>
           )}
-
-          <div className="mt-7 grid grid-cols-2 gap-3 font-bold text-cream-dim">
-            <p className="flex items-center gap-2 rounded-club bg-surface px-4 py-3">
-              <Truck size={20} className="shrink-0 text-butter" aria-hidden /> Delivery details at checkout
+          {orderError && (
+            <p role="alert" className="mt-3 text-sm font-medium text-brand-700">
+              {orderError}
             </p>
-            <p className="flex items-center gap-2 rounded-club bg-surface px-4 py-3">
-              <ShieldCheck size={20} className="shrink-0 text-butter" aria-hidden /> Secure Paystack checkout
+          )}
+
+          <div className="mt-7 grid grid-cols-2 gap-3 text-[15px] font-medium text-ink">
+            <p className="flex items-center gap-2.5 rounded-[20px] bg-pale px-4 py-3.5">
+              <Truck size={20} className="shrink-0" aria-hidden /> Delivery details at checkout
+            </p>
+            <p className="flex items-center gap-2.5 rounded-[20px] bg-pale px-4 py-3.5">
+              <ShieldCheck size={20} className="shrink-0" aria-hidden /> Secure Paystack checkout
             </p>
           </div>
         </div>
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-28 left-1/2 z-[70] flex w-[min(92vw,480px)] -translate-x-1/2 items-center gap-3 rounded-club bg-cream px-5 py-4 font-bold text-ink-900 shadow-2xl animate-rise-in"
-        >
-          <Check size={22} className="shrink-0" aria-hidden />
-          {toast}
-        </div>
+      {related.length > 0 && (
+        <section aria-label="You may also like" className="mt-12">
+          <h2 className="mb-3.5 text-xl font-bold tracking-tight text-ink">You may also like</h2>
+          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} className="w-[46%] shrink-0 snap-start sm:w-[240px] lg:w-auto" />
+            ))}
+          </div>
+        </section>
       )}
 
-      <PillowToy open={toyOpen} onClose={() => setToyOpen(false)} product={product} />
       <ShippingModal
         isOpen={shipOpen}
         onClose={() => setShipOpen(false)}
