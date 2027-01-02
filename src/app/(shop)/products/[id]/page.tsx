@@ -66,7 +66,7 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="grid gap-8 pt-6 lg:grid-cols-2" aria-label="Loading product">
+      <div className="grid gap-8 pt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14" aria-label="Loading product">
         <div className="aspect-[4/5] animate-pulse rounded-[24px] bg-pale" />
         <div className="space-y-4">
           <div className="h-12 animate-pulse rounded-2xl bg-pale" />
@@ -84,7 +84,7 @@ export default function ProductDetailPage() {
         <p className="mt-2 text-neutral-500">We could not find that product.</p>
         <button
           onClick={() => router.push('/')}
-          className="mt-6 h-[52px] rounded-full bg-brand-500 px-7 font-medium text-white transition-transform active:scale-95"
+          className="mt-6 h-[52px] rounded-full bg-brand-500 px-7 font-medium text-white transition hover:bg-brand-600 active:scale-95"
         >
           Back to shop
         </button>
@@ -118,15 +118,15 @@ export default function ProductDetailPage() {
     <div className="pt-5">
       <button
         onClick={() => router.back()}
-        className="inline-flex h-11 items-center gap-2 rounded-full bg-pale px-5 font-medium text-ink transition-transform active:scale-95"
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-pale px-5 font-medium text-ink transition hover:bg-pale/70 hover:ring-1 hover:ring-ink/10 active:scale-95"
       >
         <ArrowLeft size={18} aria-hidden /> Back
       </button>
 
-      <div data-fly-scope className="mt-5 grid items-start gap-8 lg:grid-cols-2">
+      <div data-fly-scope className="mt-5 grid items-start gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
         {/* Product on its ground colour */}
         <div
-          className="relative aspect-[4/5] overflow-hidden rounded-[24px] sm:aspect-square lg:aspect-[4/5]"
+          className="relative aspect-[4/5] overflow-hidden rounded-[24px] sm:aspect-square lg:sticky lg:top-28 lg:aspect-[4/5] lg:max-h-[720px] lg:rounded-[32px]"
           style={{ backgroundColor: product.ground }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -147,11 +147,11 @@ export default function ProductDetailPage() {
         {/* Details */}
         <div className="animate-rise-in">
           <p className="text-sm font-medium text-neutral-500">{product.category}</p>
-          <h1 className="mt-1 text-4xl font-bold leading-tight tracking-tight text-ink">
+          <h1 className="mt-1 text-4xl font-bold leading-tight tracking-tight text-ink lg:text-5xl">
             {product.name}
           </h1>
           <p className="mt-3 flex flex-wrap items-baseline gap-3">
-            <span className="text-3xl font-bold tabular-nums text-ink">{formatNGN(product.price)}</span>
+            <span className="text-3xl font-bold tabular-nums text-ink lg:text-4xl">{formatNGN(product.price)}</span>
             {product.source === 'concept' && (
               <span className="rounded-full bg-pale px-3 py-1 text-xs font-semibold text-neutral-600">
                 Sample price — concept catalogue
@@ -192,7 +192,7 @@ export default function ProductDetailPage() {
                   aria-checked={size === option}
                   onClick={() => setSize(option)}
                   className={`relative z-10 h-11 rounded-full text-[15px] font-medium transition-colors duration-300 ${
-                    size === option ? 'text-white' : 'text-ink'
+                    size === option ? 'text-white' : 'text-ink hover:text-brand-500'
                   }`}
                 >
                   {option}
@@ -206,7 +206,7 @@ export default function ProductDetailPage() {
               <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
-                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-transform active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition hover:bg-white active:scale-95"
               >
                 <Minus size={18} aria-hidden />
               </button>
@@ -216,7 +216,7 @@ export default function ProductDetailPage() {
               <button
                 onClick={() => setQuantity((q) => Math.min(9, q + 1))}
                 aria-label="Increase quantity"
-                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-transform active:scale-95"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition hover:bg-white active:scale-95"
               >
                 <Plus size={18} aria-hidden />
               </button>
@@ -226,7 +226,7 @@ export default function ProductDetailPage() {
 
           <button
             onClick={() => addToBag(product, imgRef.current, quantity)}
-            className="mt-7 h-[58px] w-full rounded-full bg-brand-500 text-[17px] font-semibold text-white transition-transform active:scale-[0.98]"
+            className="mt-7 h-[58px] w-full rounded-full bg-brand-500 text-[17px] font-semibold text-white transition hover:bg-brand-600 hover:shadow-lg active:scale-[0.98]"
           >
             Add to bag — {formatNGN(total)}
           </button>
@@ -234,7 +234,7 @@ export default function ProductDetailPage() {
           {product.source === 'api' && (
             <button
               onClick={() => setShipOpen(true)}
-              className="mt-3 h-[54px] w-full rounded-full bg-ink text-[16px] font-semibold text-white transition-transform active:scale-[0.98]"
+              className="mt-3 h-[54px] w-full rounded-full bg-ink text-[16px] font-semibold text-white transition hover:bg-ink/90 hover:shadow-lg active:scale-[0.98]"
             >
               Order now
             </button>
@@ -257,9 +257,9 @@ export default function ProductDetailPage() {
       </div>
 
       {related.length > 0 && (
-        <section aria-label="You may also like" className="mt-12">
-          <h2 className="mb-3.5 text-xl font-bold tracking-tight text-ink">You may also like</h2>
-          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        <section aria-label="You may also like" className="mt-12 lg:mt-16">
+          <h2 className="mb-3.5 text-xl font-bold tracking-tight text-ink lg:mb-5 lg:text-2xl">You may also like</h2>
+          <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-1 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} className="w-[46%] shrink-0 snap-start sm:w-[240px] lg:w-auto" />
             ))}

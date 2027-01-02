@@ -130,7 +130,7 @@ export function AuthShell({
 
       {/* Desktop colour panel — store hero language, hidden on phone */}
       <aside aria-hidden className="relative hidden overflow-hidden bg-brand-500 lg:block">
-        <span className="absolute left-1/2 top-14 -translate-x-1/2 font-display text-[13rem] leading-none tracking-tight text-white select-none">
+        <span className="absolute left-1/2 top-14 -translate-x-1/2 font-display text-[11rem] xl:text-[13rem] leading-none tracking-tight text-white select-none">
           SLEEP
         </span>
         <Image

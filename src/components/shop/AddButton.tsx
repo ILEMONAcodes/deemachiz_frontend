@@ -27,7 +27,7 @@ export default function AddButton({
         event.stopPropagation();
         addToBag(product, flySourceFromEvent(event));
       }}
-      className={`z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm ring-1 ring-black/5 transition-colors duration-200 active:scale-95 ${
+      className={`z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm ring-1 ring-black/5 transition duration-200 hover:scale-105 hover:shadow-md active:scale-95 ${
         added ? 'bg-ink text-white' : 'bg-white text-ink'
       } ${className}`}
     >

@@ -99,96 +99,100 @@ export default function CheckoutPage() {
 
   if (!user) return null;
 
+  const inputClassName =
+    'h-12 w-full rounded-2xl border border-ink/10 bg-page px-4 text-[15px] text-ink outline-none transition placeholder:text-neutral-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
+  const labelClassName = 'mb-1.5 block text-sm font-semibold text-ink';
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 pt-8">
-      <div className="flex items-center gap-2 mb-8 text-xs font-bold text-slate-500">
-        <span>Cart</span> &gt; <span className="text-slate-950 underline font-black">Secure Checkout</span>
+    <div className="mx-auto w-full py-8 lg:max-w-[1100px] lg:py-12">
+      <div className="mb-8 flex items-center gap-2 text-sm text-neutral-500">
+        <span>Cart</span> &gt; <span className="font-semibold text-ink">Secure checkout</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3 lg:gap-8">
         {/* Checkout Form */}
-        <form onSubmit={handleSubmitOrder} className="md:col-span-2 space-y-6 bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between border-b pb-4">
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900">Billing & Shipping Details</h2>
-            <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-              <Lock className="w-3 h-3" /> Secure Checkout
+        <form onSubmit={handleSubmitOrder} className="space-y-5 rounded-[24px] bg-white p-6 ring-1 ring-ink/5 lg:col-span-2 lg:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/5 pb-4">
+            <h2 className="text-lg font-bold text-ink">Billing &amp; shipping details</h2>
+            <div className="flex items-center gap-1.5 rounded-full bg-pale px-3 py-1.5 text-xs font-semibold text-ink">
+              <Lock className="h-3.5 w-3.5" /> Secure checkout
             </div>
           </div>
 
           {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
+            <div className="rounded-2xl bg-brand-50 p-4 text-sm font-medium text-brand-700">
               {errorMessage}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">First Name</label>
-              <input type="text" name="firstName" value={formData.firstName} onChange={handleInputChange} required className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+              <label className={labelClassName}>First name</label>
+              <input type="text" name="firstName" value={formData.firstName} onChange={handleInputChange} required className={inputClassName} />
             </div>
             <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Last Name</label>
-              <input type="text" name="lastName" value={formData.lastName} onChange={handleInputChange} required className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Email Address</label>
-              <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
-            </div>
-            <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Phone Number</label>
-              <input type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} required className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+              <label className={labelClassName}>Last name</label>
+              <input type="text" name="lastName" value={formData.lastName} onChange={handleInputChange} required className={inputClassName} />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">State</label>
-              <input type="text" name="state" value={formData.state} onChange={handleInputChange} required placeholder="e.g. Lagos" className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+              <label className={labelClassName}>Email address</label>
+              <input type="email" name="email" value={formData.email} onChange={handleInputChange} required className={inputClassName} />
             </div>
             <div>
-              <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">City</label>
-              <input type="text" name="city" value={formData.city} onChange={handleInputChange} required placeholder="e.g. Ikeja" className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+              <label className={labelClassName}>Phone number</label>
+              <input type="tel" name="phoneNumber" value={formData.phoneNumber} onChange={handleInputChange} required className={inputClassName} />
             </div>
           </div>
 
-          <div>
-            <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Delivery Address</label>
-            <input type="text" name="address" value={formData.address} onChange={handleInputChange} required placeholder="Street address or apartment number" className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelClassName}>State</label>
+              <input type="text" name="state" value={formData.state} onChange={handleInputChange} required placeholder="e.g. Lagos" className={inputClassName} />
+            </div>
+            <div>
+              <label className={labelClassName}>City</label>
+              <input type="text" name="city" value={formData.city} onChange={handleInputChange} required placeholder="e.g. Ikeja" className={inputClassName} />
+            </div>
           </div>
 
           <div>
-            <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">Delivery Note (Optional)</label>
-            <textarea name="deliveryNote" rows={2} value={formData.deliveryNote} onChange={handleInputChange} placeholder="Gate code or instructions" className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-slate-900" />
+            <label className={labelClassName}>Delivery address</label>
+            <input type="text" name="address" value={formData.address} onChange={handleInputChange} required placeholder="Street address or apartment number" className={inputClassName} />
           </div>
 
-          <button type="submit" disabled={isSubmitting || cart.length === 0} className="w-full py-4 bg-slate-900 text-white text-xs font-extrabold uppercase tracking-widest rounded-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50">
-            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Place Order Securely'}
+          <div>
+            <label className={labelClassName}>Delivery note (optional)</label>
+            <textarea name="deliveryNote" rows={2} value={formData.deliveryNote} onChange={handleInputChange} placeholder="Gate code or instructions" className="w-full rounded-2xl border border-ink/10 bg-page px-4 py-3 text-[15px] text-ink outline-none transition placeholder:text-neutral-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+          </div>
+
+          <button type="submit" disabled={isSubmitting || cart.length === 0} className="flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-brand-500 text-base font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-50">
+            {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Place order securely'}
           </button>
         </form>
 
         {/* Order Summary Sidebar */}
-        <div className="bg-slate-50 p-6 rounded-3xl border border-slate-200 space-y-6 h-fit">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Order Summary ({itemCount})</h3>
-          <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+        <div className="h-fit space-y-5 rounded-[24px] bg-white p-6 ring-1 ring-ink/5 lg:sticky lg:top-28">
+          <h3 className="text-base font-bold text-ink">Order summary ({itemCount})</h3>
+          <div className="max-h-60 space-y-3 overflow-y-auto pr-1">
             {cart.map((item) => (
-              <div key={item.id} className="flex justify-between items-center text-xs">
-                <span className="text-slate-600 truncate max-w-[140px]">{item.title || item.name} × {item.quantity}</span>
-                <span className="font-bold text-slate-900">₦{(item.price * item.quantity).toLocaleString()}</span>
+              <div key={item.id} className="flex items-center justify-between gap-4 text-sm">
+                <span className="min-w-0 truncate text-neutral-600">{item.title || item.name} × {item.quantity}</span>
+                <span className="shrink-0 font-semibold text-ink tabular-nums">₦{(item.price * item.quantity).toLocaleString()}</span>
               </div>
             ))}
           </div>
 
-          <div className="border-t border-slate-200 pt-4 space-y-2">
-            <div className="flex justify-between text-xs text-slate-600">
+          <div className="space-y-2 border-t border-ink/5 pt-4">
+            <div className="flex items-center justify-between text-sm text-neutral-500">
               <span>Shipping</span>
-              <span className="font-bold text-emerald-600">FREE</span>
+              <span className="font-semibold text-ink">FREE</span>
             </div>
-            <div className="flex justify-between text-sm font-black text-slate-900 pt-2">
+            <div className="flex items-center justify-between pt-2 text-base font-bold text-ink">
               <span>Total</span>
-              <span className="text-amber-600">₦{subtotal.toLocaleString()}</span>
+              <span className="text-xl font-bold tabular-nums">₦{subtotal.toLocaleString()}</span>
             </div>
           </div>
         </div>

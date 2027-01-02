@@ -45,26 +45,26 @@ export default function AccountPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <p className="text-gray-600">Loading your account details...</p>
+      <div className="flex min-h-[60vh] w-full items-center justify-center">
+        <p className="text-sm font-medium text-neutral-500">Loading your account details...</p>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-6">My Account</h1>
+    <div className="mx-auto w-full py-8 lg:max-w-[900px] lg:py-12">
+      <h1 className="mb-6 text-[26px] font-bold tracking-tight text-ink lg:text-[32px]">My account</h1>
       
-      <div className="bg-white shadow rounded-lg p-6 mb-6">
-        <h2 className="text-xl font-semibold mb-4">Profile Information</h2>
-        <div className="space-y-3">
-          <div>
-            <span className="text-gray-500 font-medium">Email: </span>
-            <span className="text-gray-900">{user?.email || 'N/A'}</span>
+      <div className="mb-6 rounded-[24px] bg-white p-6 ring-1 ring-ink/5 lg:p-8">
+        <h2 className="mb-5 text-lg font-bold text-ink">Profile information</h2>
+        <div className="space-y-4">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6">
+            <span className="shrink-0 text-sm text-neutral-500 sm:w-32">Email</span>
+            <span className="break-all text-[15px] font-medium text-ink">{user?.email || 'N/A'}</span>
           </div>
-          <div>
-            <span className="text-gray-500 font-medium">Full Name: </span>
-            <span className="text-gray-900">{user?.full_name || 'Not provided'}</span>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6">
+            <span className="shrink-0 text-sm text-neutral-500 sm:w-32">Full name</span>
+            <span className="text-[15px] font-medium text-ink">{user?.full_name || 'Not provided'}</span>
           </div>
         </div>
       </div>
@@ -75,7 +75,7 @@ export default function AccountPage() {
             localStorage.removeItem('token');
             router.push('/login');
           }}
-          className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition"
+          className="inline-flex h-11 items-center rounded-full bg-brand-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
         >
           Logout
         </button>
