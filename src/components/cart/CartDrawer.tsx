@@ -132,7 +132,7 @@ export default function CartDrawer() {
       <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={closeCart} />
 
       <div className="absolute inset-y-0 right-0 flex max-w-full pl-10">
-        <div className="flex w-screen max-w-md flex-col bg-page shadow-2xl">
+        <div className="flex w-screen max-w-md lg:max-w-[480px] flex-col bg-page shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between px-6 pb-2 pt-6">
             <div className="flex items-baseline gap-2 text-[15px]">

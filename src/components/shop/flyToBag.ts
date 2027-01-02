@@ -32,7 +32,17 @@ export function flyToBag(
   ground: string,
   onLand: () => void,
 ): void {
-  const bag = document.querySelector<HTMLElement>('[data-bag-button]');
+  // Two bag buttons exist (desktop top bar + mobile bottom nav); only one
+  // is visible at a time. The hidden one (display:none) reports a 0 rect,
+  // so pick the first candidate that is actually rendered.
+  const bag = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-bag-button]'),
+  ).find((candidate) => {
+    const candidateRect = candidate.getBoundingClientRect();
+    if (candidateRect.width === 0 || candidateRect.height === 0) return false;
+    const style = window.getComputedStyle(candidate);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  });
   if (!sourceImg || !bag || prefersReducedMotion()) {
     onLand();
     return;

@@ -32,27 +32,29 @@ export default function CartPage() {
 
   if (!user) {
     return (
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col items-center justify-center text-center">
-        <ShoppingBag className="w-16 h-16 text-gray-300 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-900">Please Sign In</h2>
-        <p className="text-sm text-gray-500 mt-2 max-w-md">
-          You need to be logged in to view your shopping cart and manage your items.
-        </p>
-        <Link
-          href="/login"
-          className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 transition-colors shadow-sm"
-        >
-          Log In to Continue
-        </Link>
+      <div className="w-full py-8 lg:py-12">
+        <div className="flex flex-col items-center justify-center rounded-[24px] bg-white px-6 py-16 text-center ring-1 ring-ink/5">
+          <ShoppingBag className="mb-4 h-16 w-16 text-neutral-300" />
+          <h2 className="text-[26px] font-bold tracking-tight text-ink lg:text-[32px]">Please sign in</h2>
+          <p className="mt-2 max-w-md text-sm text-neutral-500">
+            You need to be logged in to view your shopping cart and manage your items.
+          </p>
+          <Link
+            href="/login"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
+          >
+            Log in to continue
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-brand-600">
-        <Loader2 className="w-10 h-10 animate-spin mb-3" />
-        <p className="text-sm font-medium text-gray-500">Loading your cart...</p>
+      <div className="flex w-full flex-col items-center justify-center py-20 text-brand-500">
+        <Loader2 className="mb-3 h-10 w-10 animate-spin" />
+        <p className="text-sm font-medium text-neutral-500">Loading your cart...</p>
       </div>
     );
   }
@@ -68,14 +70,14 @@ export default function CartPage() {
   }, 0);
 
   return (
-    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="w-full py-8 lg:py-12">
       {/* Header */}
-      <div className="border-b border-gray-100 pb-6 mb-8 flex items-center justify-between">
+      <div className="mb-8 flex items-center justify-between gap-4 border-b border-ink/5 pb-6">
         <div>
-          <h1 className="text-3xl font-extrabold text-brand-900 tracking-tight">
-            Shopping Cart
+          <h1 className="text-[26px] font-bold tracking-tight text-ink lg:text-[32px]">
+            Shopping cart
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-neutral-500">
             {isEmpty
               ? 'Your cart is currently empty'
               : `You have ${items.length} ${items.length === 1 ? 'item' : 'items'} in your cart`}
@@ -83,34 +85,34 @@ export default function CartPage() {
         </div>
         <Link
           href="/products"
-          className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 transition-colors"
+          className="hidden items-center gap-1.5 text-sm font-semibold text-ink transition-colors hover:text-brand-500 sm:inline-flex"
         >
-          <ArrowLeft className="w-4 h-4" />
-          Continue Shopping
+          <ArrowLeft className="h-4 w-4" />
+          Continue shopping
         </Link>
       </div>
 
       {isEmpty ? (
         /* Empty Cart State */
-        <div className="py-20 flex flex-col items-center justify-center text-center border-2 border-dashed border-gray-100 rounded-2xl bg-gray-50/50">
-          <ShoppingBag className="w-16 h-16 text-gray-300 mb-4" />
-          <h3 className="text-xl font-bold text-gray-800">Your cart is empty</h3>
-          <p className="text-sm text-gray-500 max-w-sm mt-1">
+        <div className="flex flex-col items-center justify-center rounded-[24px] bg-white px-6 py-16 text-center ring-1 ring-ink/5">
+          <ShoppingBag className="mb-4 h-16 w-16 text-neutral-300" />
+          <h3 className="text-xl font-bold text-ink">Your cart is empty</h3>
+          <p className="mt-1 max-w-sm text-sm text-neutral-500">
             Looks like you haven't added any luxury bedding to your cart yet.
           </p>
           <Link
             href="/products"
-            className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 transition-colors shadow-sm"
+            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
           >
-            Explore Products
+            Explore products
           </Link>
         </div>
       ) : (
         /* Cart Grid */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           
           {/* Item List */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="space-y-4 lg:col-span-8">
             {items.map((item: any) => {
               const product = item.product || item;
               const imageUrl = product.image_url || item.image_url;
@@ -121,11 +123,11 @@ export default function CartPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white border border-gray-100 rounded-2xl shadow-sm gap-4"
+                  className="flex flex-col items-start justify-between gap-4 rounded-[20px] bg-white p-4 ring-1 ring-ink/5 sm:flex-row sm:items-center lg:p-5"
                 >
                   {/* Thumbnail & Title */}
-                  <div className="flex items-center gap-4 w-full sm:w-auto">
-                    <div className="relative w-20 h-20 bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
+                  <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto">
+                    <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-2xl bg-pale">
                       {imageUrl ? (
                         <Image
                           src={imageUrl}
@@ -135,61 +137,61 @@ export default function CartPage() {
                           className="object-cover object-center"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 bg-gray-100">
+                        <div className="flex h-full w-full items-center justify-center bg-pale text-xs text-neutral-400">
                           No image
                         </div>
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/products/${product.id || item.product_id}`}
-                        className="text-base font-bold text-gray-900 hover:text-brand-600 transition-colors truncate block"
+                        className="block truncate text-base font-semibold text-ink transition-colors hover:text-brand-500"
                       >
                         {title}
                       </Link>
-                      <p className="text-xs text-brand-600 font-semibold mt-0.5">
+                      <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">
                         {formatCurrency(price)} each
                       </p>
                     </div>
                   </div>
 
                   {/* Quantity & Actions */}
-                  <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
-                    <div className="inline-flex items-center border border-gray-200 rounded-xl bg-gray-50 p-1">
+                  <div className="flex w-full items-center justify-between gap-4 border-t border-ink/5 pt-3 sm:w-auto sm:justify-end sm:gap-6 sm:border-0 sm:pt-0">
+                    <div className="inline-flex items-center rounded-full bg-pale p-1">
                       <button
                         onClick={() => setItemQuantity(item.id, item.quantity - 1)}
                         disabled={item.quantity <= 1}
-                        className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        className="grid h-8 w-8 place-items-center rounded-full text-ink transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-30"
                         aria-label="Decrease quantity"
                       >
-                        <Minus className="w-3.5 h-3.5" />
+                        <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="px-3 text-xs font-bold text-gray-900 min-w-[2rem] text-center">
+                      <span className="min-w-[2rem] px-2 text-center text-sm font-semibold text-ink tabular-nums">
                         {item.quantity}
                       </span>
                       <button
                         onClick={() => setItemQuantity(item.id, item.quantity + 1)}
                         disabled={item.quantity >= stock}
-                        className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        className="grid h-8 w-8 place-items-center rounded-full text-ink transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-30"
                         aria-label="Increase quantity"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-sm font-black text-gray-900">
+                      <p className="text-[15px] font-bold text-ink tabular-nums">
                         {formatCurrency(price * item.quantity)}
                       </p>
                     </div>
 
                     <button
                       onClick={() => removeItem(item.id)}
-                      className="p-2 text-gray-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
+                      className="rounded-full p-2 text-neutral-400 transition-colors hover:bg-brand-50 hover:text-brand-500"
                       title="Remove item"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -198,42 +200,42 @@ export default function CartPage() {
           </div>
 
           {/* Order Summary Sidebar */}
-          <div className="lg:col-span-4 bg-gray-50 border border-gray-100 rounded-2xl p-6 space-y-6">
-            <h2 className="text-lg font-bold text-gray-900">Order Summary</h2>
+          <div className="space-y-6 rounded-[24px] bg-white p-6 ring-1 ring-ink/5 lg:sticky lg:top-28 lg:col-span-4">
+            <h2 className="text-lg font-bold text-ink">Order summary</h2>
 
-            <div className="space-y-3 text-sm text-gray-600 border-b border-gray-200 pb-4">
-              <div className="flex justify-between">
+            <div className="space-y-3 border-b border-ink/5 pb-4 text-sm text-neutral-500">
+              <div className="flex items-center justify-between gap-4">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-900">
+                <span className="font-semibold text-ink tabular-nums">
                   {formatCurrency(subtotal)}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>Estimated Shipping</span>
-                <span className="text-xs font-semibold text-green-600 uppercase bg-green-50 px-2 py-0.5 rounded-md">
+              <div className="flex items-center justify-between gap-4">
+                <span>Estimated shipping</span>
+                <span className="rounded-full bg-pale px-2.5 py-1 text-xs font-semibold text-ink">
                   Calculated at checkout
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-between text-base font-black text-gray-900">
-              <span>Total</span>
-              <span className="text-brand-900">
+            <div className="flex items-center justify-between text-ink">
+              <span className="text-base font-semibold">Total</span>
+              <span className="text-xl font-bold tabular-nums">
                 {formatCurrency(subtotal)}
               </span>
             </div>
 
             <button
               onClick={() => router.push('/checkout')}
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl font-bold text-sm bg-brand-600 text-white hover:bg-brand-700 transition-all shadow-sm active:scale-[0.99]"
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-600 active:scale-[0.99]"
             >
-              Proceed to Checkout
-              <ArrowRight className="w-4 h-4" />
+              Proceed to checkout
+              <ArrowRight className="h-4 w-4" />
             </button>
 
-            <div className="flex items-center gap-2 justify-center text-xs text-gray-500 pt-2">
-              <ShieldCheck className="w-4 h-4 text-brand-600" />
-              <span>Secured Paystack Payment Gateway</span>
+            <div className="flex items-center justify-center gap-2 pt-1 text-[13px] text-neutral-500">
+              <ShieldCheck className="h-4 w-4 text-brand-500" />
+              <span>Secured Paystack payment gateway</span>
             </div>
           </div>
 

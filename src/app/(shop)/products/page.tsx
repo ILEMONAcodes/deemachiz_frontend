@@ -68,10 +68,10 @@ function ProductsCatalogContent() {
   }, [products, selectedCategory, queryParam, sortBy]);
 
   return (
-    <div className="pt-6">
+    <div className="pt-6 lg:pt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight text-ink">
+          <h1 className="text-[26px] font-bold tracking-tight text-ink lg:text-[34px]">
             {selectedCategory === 'All' ? 'Shop all' : selectedCategory}
           </h1>
           {!loading && source === 'concept' && (
@@ -90,7 +90,7 @@ function ProductsCatalogContent() {
           <select
             value={sortBy}
             onChange={(event) => setSortBy(event.target.value)}
-            className="h-10 rounded-full bg-pale px-3.5 font-medium text-ink outline-none"
+            className="h-10 cursor-pointer rounded-full bg-pale px-3.5 font-medium text-ink outline-none transition-colors hover:bg-pale/70 hover:ring-1 hover:ring-ink/10"
             aria-label="Sort products"
           >
             <option value="latest">Latest</option>
@@ -101,7 +101,7 @@ function ProductsCatalogContent() {
         </label>
       </div>
 
-      <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Filter by category">
+      <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0" role="group" aria-label="Filter by category">
         {categories.map((cat) => {
           const active = selectedCategory.toLowerCase() === cat.toLowerCase();
           return (
@@ -110,8 +110,8 @@ function ProductsCatalogContent() {
               type="button"
               aria-pressed={active}
               onClick={() => setSelectedCategory(cat)}
-              className={`h-10 shrink-0 rounded-full px-4 text-[15px] font-medium transition-colors ${
-                active ? 'bg-ink text-white' : 'bg-pale text-ink'
+              className={`h-10 shrink-0 rounded-full px-4 text-[15px] font-medium transition hover:-translate-y-px ${
+                active ? 'bg-ink text-white hover:bg-ink/90' : 'bg-pale text-ink hover:bg-pale/70 hover:ring-1 hover:ring-ink/10'
               }`}
             >
               {cat}
@@ -121,7 +121,7 @@ function ProductsCatalogContent() {
       </div>
 
       {loading ? (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Loading products">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5" aria-label="Loading products">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="aspect-[4/5] animate-pulse rounded-[20px] bg-pale" />
           ))}
@@ -135,13 +135,13 @@ function ProductsCatalogContent() {
           <button
             type="button"
             onClick={() => setSelectedCategory('All')}
-            className="mt-5 h-11 rounded-full bg-ink px-6 font-medium text-white transition-transform active:scale-95"
+            className="mt-5 h-11 rounded-full bg-ink px-6 font-medium text-white transition hover:bg-ink/90 active:scale-95"
           >
             Show everything
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
           {visible.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
@@ -155,7 +155,7 @@ export default function ProductsPage() {
   return (
     <Suspense
       fallback={
-        <div className="grid grid-cols-2 gap-3 pt-6 sm:grid-cols-3 lg:grid-cols-4" aria-label="Loading products">
+        <div className="grid grid-cols-2 gap-3 pt-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5 lg:pt-10" aria-label="Loading products">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="aspect-[4/5] animate-pulse rounded-[20px] bg-pale" />
           ))}

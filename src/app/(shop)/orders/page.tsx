@@ -39,51 +39,51 @@ export default function CustomerOrdersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center pt-8">
-        <Loader2 className="w-8 h-8 animate-spin text-slate-900" />
+      <div className="flex min-h-[70vh] w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-brand-500" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12 pt-8 space-y-6">
-      <h1 className="text-2xl font-black text-slate-900">My Orders</h1>
+    <div className="mx-auto w-full space-y-6 py-8 lg:max-w-[900px] lg:py-12">
+      <h1 className="text-[26px] font-bold tracking-tight text-ink lg:text-[32px]">My orders</h1>
 
       {orders.length === 0 ? (
-        <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4">
-          <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto" />
-          <p className="text-xs text-slate-500 font-medium">You haven&apos;t placed any orders yet.</p>
+        <div className="space-y-4 rounded-[24px] bg-white px-6 py-16 text-center ring-1 ring-ink/5">
+          <ShoppingBag className="mx-auto h-14 w-14 text-neutral-300" />
+          <p className="text-sm text-neutral-500">You haven&apos;t placed any orders yet.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <div key={order.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between border-b border-slate-100 pb-4 text-xs">
+            <div key={order.id} className="space-y-4 rounded-[24px] bg-white p-6 ring-1 ring-ink/5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/5 pb-4 text-sm">
                 <div>
-                  <span className="font-bold text-slate-400">Order ID: </span>
-                  <span className="font-black text-slate-900">#{order.id}</span>
+                  <span className="text-neutral-500">Order ID: </span>
+                  <span className="font-semibold text-ink">#{order.id}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-400">Date: </span>
-                  <span className="font-medium text-slate-700">{new Date(order.created_at).toLocaleDateString()}</span>
+                  <span className="text-neutral-500">Date: </span>
+                  <span className="font-medium text-ink">{new Date(order.created_at).toLocaleDateString()}</span>
                 </div>
-                <span className="px-3 py-1 bg-amber-50 text-amber-800 font-bold rounded-full uppercase text-[10px]">
+                <span className="rounded-full bg-pale px-3 py-1 text-xs font-semibold text-ink">
                   {order.status || 'Processing'}
                 </span>
               </div>
 
               <div className="space-y-2">
                 {order.items?.map((item, idx) => (
-                  <div key={idx} className="flex justify-between text-xs text-slate-600">
-                    <span>{item.product_name} (×{item.quantity})</span>
-                    <span className="font-bold text-slate-900">₦{(item.price * item.quantity).toLocaleString()}</span>
+                  <div key={idx} className="flex items-center justify-between gap-4 text-sm">
+                    <span className="min-w-0 text-neutral-600">{item.product_name} (×{item.quantity})</span>
+                    <span className="shrink-0 font-semibold text-ink tabular-nums">₦{(item.price * item.quantity).toLocaleString()}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-slate-100 pt-3 flex justify-between items-center text-sm font-black text-slate-900">
-                <span>Total Amount:</span>
-                <span className="text-amber-600">₦{order.total_amount.toLocaleString()}</span>
+              <div className="flex items-center justify-between border-t border-ink/5 pt-4 text-base font-bold text-ink">
+                <span>Total amount:</span>
+                <span className="tabular-nums">₦{order.total_amount.toLocaleString()}</span>
               </div>
             </div>
           ))}
